@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1622">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Automated A321XLR catering turnaround: animated crew with hand IK, high-lift truck, forward galley with retention locks. Seekable timeline, works offline.">
-<title>A321XLR · Smooth Fuselage & Mouse Navigation</title>
+<meta name="description" content="A321XLR catering simulation: forward D1R and aft D4R galleys, simultaneous high-lift trucks, D1L passenger boarding bridge, free exploration. Seekable timeline, works offline.">
+<title>A321XLR Catering Turnaround · V8 (step 2: cutaway and mode menu)</title>
 <style>
 :root{color-scheme:dark;--g:rgba(10,20,32,.42);--g2:rgba(10,20,32,.74);--line:rgba(190,230,245,.2);--text:#f1f7fa;--muted:#b4c8d4;--cyan:#6fe3f2;--green:#6ff0b0;--amber:#ffc65c;--red:#ff8a78}
 *{box-sizing:border-box}
@@ -160,10 +160,80 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
 }
 @media (max-width:380px){.tb{min-width:38px}.time .mono{min-width:34px;font-size:11px}#tEnd,#tSlash{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* V7 mission selector and independent two-station overview. */
+.scenarioOverlay{position:fixed;inset:0;z-index:42;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background:linear-gradient(135deg,rgba(4,12,22,.92),rgba(6,29,44,.86));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.scenarioOverlay[hidden]{display:none!important}
+.scenarioDialog{width:min(810px,100%);max-height:96dvh;overflow:auto;padding:clamp(18px,3vw,32px);background:linear-gradient(155deg,rgba(20,42,58,.98),rgba(9,20,34,.97));border:1px solid rgba(156,215,232,.28);border-radius:22px;box-shadow:0 30px 100px #0009}
+.scenarioEyebrow{color:#6fe3f2;font:700 11px ui-monospace,monospace;letter-spacing:2px;margin-bottom:10px}
+.scenarioDialog h1{font-size:clamp(25px,4vw,34px);font-weight:650;letter-spacing:-.8px;margin:0 0 10px;line-height:1.2}
+.scenarioDialog>p{font-size:13px;line-height:1.6;color:#bcd1df;max-width:670px;margin:0 0 20px}
+.scenarioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.scenarioChoice{border:1px solid rgba(164,212,226,.28);background:#ffffff09;text-align:left;padding:18px;border-radius:16px;min-height:145px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;transition:background .2s,border-color .2s,transform .2s}
+.scenarioChoice:hover,.scenarioChoice:focus-visible{border-color:#6fe3f2;background:#73dce81a;transform:translateY(-2px)}
+.scenarioChoice .mini{font-size:24px}.scenarioChoice b{font-size:16px}.scenarioChoice span:last-child{color:#bcd1dc;font-size:12px;line-height:1.45}
+.scenarioFoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;color:#89a6b8;font-size:11px}
+#missionBtn{color:#c8f8ff}#missionBtn:hover{color:white}#missionBtn .ml{color:var(--muted);font-weight:500;margin-left:2px}
+/* V8 step 2: non-modal Mode popover and the section-cut panel. Neither blocks the 3-D view or its controls. */
+.modePop{position:fixed;z-index:30;width:min(300px,calc(100vw - 16px));padding:6px;display:grid;gap:2px}
+.modePop[hidden]{display:none}
+.modePop .hd{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:4px 10px 3px;display:flex;justify-content:space-between}
+.modePop button{display:grid;grid-template-columns:22px 1fr 14px;align-items:start;gap:2px 8px;text-align:left;padding:7px 9px;border-radius:9px;min-height:40px}
+.modePop button:hover,.modePop button:focus-visible{background:rgba(255,255,255,.09)}
+.modePop button .ic{font-size:15px;line-height:18px;color:var(--cyan);text-align:center}
+.modePop button b{font-size:12.5px;font-weight:600}.modePop button small{grid-column:2;font-size:10.5px;color:#b9ccd7;line-height:1.35}
+.modePop button[aria-checked=true]{background:rgba(111,227,242,.13)}.modePop button[aria-checked=true]::after{content:"✓";color:var(--cyan);grid-column:3;grid-row:1}
+.modePop .note{font-size:10px;color:var(--muted);padding:3px 10px 2px;line-height:1.35}
+#cutBtn small{color:var(--cyan)}
+.cutPanel{position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);width:min(300px,calc(100vw - 24px));padding:9px 10px 10px;display:grid;gap:8px}
+.cutPanel[hidden]{display:none}
+.cutPanel header{display:flex;align-items:center;justify-content:space-between}.cutPanel header b{font-size:12px}
+.cutPanel header button{min-width:30px;min-height:28px;color:var(--muted)}
+.cutAx{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cutAx button,.cutRow button{border:1px solid var(--line);background:rgba(5,12,20,.35);border-radius:9px;padding:5px 4px;font-size:11px;line-height:1.25;min-height:38px}
+.cutAx button b{display:block;font-size:12.5px}.cutAx button span{color:#b9ccd7;font-size:10px}
+.cutAx button[aria-pressed=true],.cutRow button[aria-pressed=true]{border-color:var(--cyan);background:rgba(111,227,242,.18);color:#fff}
+.cutRow{display:flex;gap:6px;align-items:center}.cutRow button{flex:1;min-height:34px;font-weight:600}
+.cutRow input{flex:1;accent-color:var(--cyan);margin:0;height:26px}.cutRow input:disabled{opacity:.4}
+.cutRow output{font:600 11.5px ui-monospace,Menlo,monospace;min-width:62px;text-align:right;color:#e3eef3}
+.cutHint{font-size:10.5px;color:#c4d6df;line-height:1.35}
+body.clean .modePop,body.clean .cutPanel{display:none!important}
+#rearStatus{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 53px);right:max(12px,env(safe-area-inset-right));z-index:5;width:min(276px,calc(100vw - 24px));padding:10px 12px;pointer-events:none}
+#rearStatus strong{display:block;font-size:12px;color:#fff;letter-spacing:.1px}#rearStatus .rearLine{color:#c6e6ef;font-size:11px;margin:6px 0;line-height:1.35}
+#rearStatus .meter{height:4px;background:#ffffff26;overflow:hidden;border-radius:3px}#rearStatus .meter i{display:block;height:100%;background:#8be1b1;width:0;transition:width .25s}
+#rearStatus small{display:block;color:#aac6d4;margin-top:6px;font:10px ui-monospace,monospace}
+body.clean #rearStatus{display:none}
+@media(max-width:760px){.scenarioGrid{grid-template-columns:1fr}.scenarioChoice{min-height:94px;padding:12px;gap:4px}.scenarioChoice .mini{font-size:18px}.scenarioDialog{padding:18px}#rearStatus{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 118px);right:8px;width:192px;padding:7px;font-size:10px}#rearStatus .rearLine{font-size:10px}#missionBtn{min-width:64px;font-size:10px}}
 </style>
+<style id="rearPhaseStyle">@media(max-width:760px){#missionBtn .ml,#missionBtn .mt{display:none}#cutPanel{right:8px;left:8px;width:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 62px)}}@media(max-width:430px){#b10,#f10{display:none!important}}@media(max-width:480px){#xReset{display:none!important}#xMission{font-size:0!important;min-width:37px;padding:0 5px}#xMission::after{content:"⇄";font-size:17px}#xDoor{max-width:78px!important}}#pRearSteps{font-size:11.5px}.rearStep{display:flex;align-items:center;gap:8px;border-radius:7px;padding:6px;color:#b4c6d2}.rearStep i{font:11px ui-monospace,monospace;color:#8e9daa;border:1px solid #506373;border-radius:50%;width:22px;height:22px;text-align:center;line-height:21px}.rearStep.done i{background:#6ff0b0;color:#0b2830;border-color:transparent}.rearStep.active{background:#6fe3f21e;color:white}.rearStep.active i{background:#6fe3f2;color:#17313a;border-color:transparent}</style>
 </head>
 <body>
-<div id="boot">Preparing the A321XLR, the catering truck and the crew…</div>
+<div id="boot">Preparing the A321XLR, the catering trucks and the crew…</div>
+<div id="modePop" class="glass modePop" hidden role="menu" aria-label="Choose the simulation mode">
+  <div class="hd"><span>Mode</span><span id="modeState"></span></div>
+  <button role="menuitemradio" data-mode="front" aria-checked="false"><span class="ic">⇤</span><b>Front galley · D1R</b><small>Forward turnaround: high-lift truck, galley compartments, handovers and interlocks.</small></button>
+  <button role="menuitemradio" data-mode="rear" aria-checked="false"><span class="ic">⇥</span><b>Rear galley · D4R</b><small>Aft starboard service door: seven carts, galley supplies and stowage bays.</small></button>
+  <button role="menuitemradio" data-mode="both" aria-checked="false"><span class="ic">⇄</span><b>Both galleys · simultaneous</b><small>Two high-lift trucks and two crews at D1R and D4R on one timeline.</small></button>
+  <button role="menuitemradio" data-mode="explore" aria-checked="false"><span class="ic">⌖</span><b>Explore the cabin freely</b><small>Walk the flight deck, cabin, galleys and doors without starting a turnaround.</small></button>
+  <div class="note">A catering mode starts from 00:00. The D1L boarding bridge stays attached throughout.</div>
+</div>
+<section id="cutPanel" class="glass cutPanel" hidden aria-label="Aircraft cutaway">
+  <header><b>Cutaway · section plane</b><button id="cutClose" aria-label="Close cutaway panel" title="Close (the section stays)">✕</button></header>
+  <div class="cutAx" role="group" aria-label="Section axis">
+    <button data-cutaxis="x" aria-pressed="false" title="Transverse section moving along the aircraft length"><b>X</b><span>Nose → tail</span></button>
+    <button data-cutaxis="y" aria-pressed="false" title="Horizontal section moving through the aircraft height"><b>Y</b><span>Belly → roof</span></button>
+    <button data-cutaxis="z" aria-pressed="false" title="Longitudinal section moving across the width (−Z is starboard)"><b>Z</b><span>Stbd → port</span></button>
+  </div>
+  <div class="cutRow"><input class="cutPos" id="cutPos" type="range" min="-22.3" max="22.3" step="0.01" value="0" aria-label="Section position in metres" disabled><output id="cutVal" class="cutVal">— m</output></div>
+  <div class="cutRow"><button data-cutflip aria-pressed="false" title="Show the other side of the section">⇋ Flip side</button><button data-cutreset title="Remove the section and return to the camera preset">⟲ Reset</button></div>
+  <div class="cutHint" id="cutHint">Choose an axis. The section is fixed to the aircraft while you orbit; crew, carts, trucks and the boarding bridge stay visible.</div>
+</section>
+<aside id="rearStatus" class="glass" hidden aria-label="Rear galley catering progress">
+  <strong id="rearHeading">D4R · Rear galley</strong>
+  <div class="rearLine" id="rearActivity">Ready for catering</div>
+  <div class="meter"><i id="rearMeter"></i></div>
+  <small id="rearNumbers">Return carts 0/7 · Fresh carts 0/7</small>
+</aside>
 
 <section id="act" class="glass act" aria-live="polite">
   <button id="actBtn" class="actTop" aria-expanded="false" aria-controls="actMore" title="Show counters"><span id="stepNo" class="step mono">READY</span><span id="pct" class="pct mono">0%</span></button>
@@ -186,7 +256,7 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
 </nav>
 <section id="panel" class="glass panel" hidden aria-label="Details">
   <header><h3 id="panelTitle">Crew</h3><button id="panelClose" class="icon" aria-label="Close panel" title="Close (Esc)">✕</button></header>
-  <div id="pCrew"></div><div id="pLocks" class="locks"></div><ol id="pSteps"></ol>
+  <div id="pCrew"></div><div id="pLocks" class="locks"></div><ol id="pSteps"></ol><div id="pRearSteps" hidden></div>
 </section>
 
 <div id="toolbar" class="glass toolbar" role="toolbar" aria-label="Playback and camera">
@@ -201,13 +271,14 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
     <div class="menu glass" id="speedMenu" role="menu" hidden><button role="menuitemradio" data-speed="0.5">0.5×</button><button role="menuitemradio" data-speed="1">1×</button><button role="menuitemradio" data-speed="2">2×</button><button role="menuitemradio" data-speed="4">4×</button></div></div>
   <div class="mw desk"><button class="tb" id="camBtn" aria-haspopup="true" aria-expanded="false" aria-label="Camera view" title="Camera view (C)">◉ <span id="camLbl">Auto</span></button>
     <div class="menu glass" id="camMenu" role="menu" hidden>
-      <button role="menuitemradio" data-cam="auto">Auto · follows the activity</button><button role="menuitemradio" data-cam="exterior">Aircraft exterior</button><button role="menuitemradio" data-cam="truck">Catering truck</button><button role="menuitemradio" data-cam="door">Service door</button><button role="menuitemradio" data-cam="galley">Galley</button>
+      <button role="menuitemradio" data-cam="auto">Auto · follows the activity</button><button role="menuitemradio" data-cam="exterior">Aircraft exterior</button><button role="menuitemradio" data-cam="truck">Catering truck</button><button role="menuitemradio" data-cam="door">Service door</button><button role="menuitemradio" data-cam="galley">Galley · D1R</button><button role="menuitemradio" data-cam="rearGalley">Rear galley · D4R</button><button role="menuitemradio" data-cam="rearDoor">Rear service door</button><button role="menuitemradio" data-cam="rearTruck">Rear truck</button><button role="menuitemradio" data-cam="jetbridge">Passenger bridge · D1L</button>
       <hr><button role="menuitemradio" data-cam="explore" title="Walk freely through the cabin, galleys, lavatories and cockpit">Aircraft interior · free explore</button>
       <hr><div class="hd">Follow crew</div><button role="menuitemradio" data-cam="follow" data-f="0">Driver</button><button role="menuitemradio" data-cam="follow" data-f="1">Truck loader</button><button role="menuitemradio" data-cam="follow" data-f="2">Cabin crew</button></div></div>
   <button class="tb desk" id="cleanBtn" aria-label="Clean view (V)" aria-pressed="false" title="Clean view: hide panels and labels (V)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <div class="mw desk"><button class="tb" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-label="More options" title="More options">⋯</button>
-    <div class="menu glass" id="moreMenu" role="menu" hidden><button id="restartBtn" role="menuitem">↺ Restart from the beginning</button><hr><div class="hd">Visual quality</div><button role="menuitemradio" data-q="standard">Standard</button><button role="menuitemradio" data-q="high">High</button><button role="menuitemradio" data-q="ultra">Ultra · capable desktops</button><hr><div class="hd">Keys: Space play · ←/→ 5 s · Shift 10 s · V clean · C camera · interior: WASD, E, F</div></div></div>
-  <button class="tb mobileOnly" id="drawerBtn" aria-label="More controls" aria-expanded="false" title="Speed, camera, timeline and more">☰</button>
+    <div class="menu glass" id="moreMenu" role="menu" hidden><button id="restartBtn" role="menuitem">↺ Restart from the beginning</button><hr><div class="hd">Visual quality</div><button role="menuitemradio" data-q="standard">Standard</button><button role="menuitemradio" data-q="high">High</button><button role="menuitemradio" data-q="ultra">Ultra · capable desktops</button><hr><div class="hd">Keys: Space play · ←/→ 5 s · Shift 10 s · V clean · C camera · M mode · X cutaway · interior: WASD, E, F</div></div></div>
+  <div class="mw desk"><button class="tb" id="cutBtn" aria-expanded="false" aria-controls="cutPanel" title="Cutaway: section plane through the aircraft (X)">✂ Cutaway <small id="cutLbl"></small></button></div>
+  <button class="tb" id="missionBtn" aria-haspopup="true" aria-expanded="false" aria-controls="modePop" title="Mode: choose the operation (M)">⇄<span class="mt">&nbsp;Mode</span><span class="ml" id="modeLbl">· D1R</span></button><button class="tb mobileOnly" id="drawerBtn" aria-label="More controls" aria-expanded="false" title="Speed, camera, timeline and more">☰</button>
 </div>
 <div id="xbar" class="glass xbar" role="toolbar" aria-label="Interior exploration" hidden>
   <div class="mw"><button class="xb" id="xDestBtn" aria-haspopup="true" aria-expanded="false" aria-controls="xDest" title="Go to a place in the aircraft">⌖ Go to ▾</button>
@@ -218,11 +289,11 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
       <hr>
       <button role="menuitem" data-dest="fgal">Forward galley <em>door 1R</em></button>
       <button role="menuitem" data-dest="agal">Rear galley</button>
-      <button role="menuitem" data-dest="lav" data-lav="0">Lavatories <em>forward</em></button>
-      <div class="lv" role="group" aria-label="Other lavatories"><button role="menuitem" data-dest="lav" data-lav="1">Mid-cabin</button><button role="menuitem" data-dest="lav" data-lav="2">Aft left</button><button role="menuitem" data-dest="lav" data-lav="3">Aft right</button></div>
+      <button role="menuitem" data-dest="lav" data-lav="lav0">Lavatories <em>forward</em></button>
+      <div class="lv" role="group" aria-label="Aft lavatories"><button role="menuitem" data-dest="lav" data-lav="lav2">Aft left</button><button role="menuitem" data-dest="lav" data-lav="lav3">Aft right</button></div>
       <hr>
       <button role="menuitem" data-dest="d1r">Door 1R <em>service door</em></button>
-      <button role="menuitem" data-dest="d1l">Door 1L <em>boarding</em></button>
+      <button role="menuitem" data-dest="d1l">Door 1L <em>boarding bridge</em></button><button role="menuitem" data-dest="d4r">Door 4R <em>rear service door</em></button>
       <button role="menuitem" data-dest="ovw">Overwing exits</button>
       <hr>
       <button role="menuitem" data-dest="deck">Cockpit <em>observer</em></button>
@@ -232,7 +303,7 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
   <button class="xb" id="xDoor" title="Open or close the nearest door">Open door</button>
   <button class="xb" id="xReset" title="Reset position: back to the forward cabin aisle">⟲ Reset<span class="dk">&nbsp;position</span></button>
   <button class="xb" id="xHelp" aria-expanded="false" aria-controls="xGuide" title="Movement guide (H)" aria-label="Movement guide">?</button>
-  <button class="xb x" id="xExit" title="Leave interior exploration">✕ Exit</button>
+  <button class="xb" id="xMission" aria-haspopup="true" aria-expanded="false" aria-controls="modePop" title="Mode: choose the operation (M)">Mode</button><button class="xb x" id="xExit" title="Leave interior exploration">✕ Exit</button>
 </div>
 <div id="xGuide" class="glass xguide" hidden role="dialog" aria-label="Movement guide">
   <b>Explore with your mouse</b>
@@ -274,7 +345,9 @@ body.clean .act,body.clean .chips,body.clean .panel,body.clean .toolbar,body.cle
 <div id="drawer" class="glass drawer" hidden aria-label="More controls">
   <div class="row"><span class="lbl">Timeline</span><input id="scrub2" type="range" min="0" max="1000" value="0" aria-label="Timeline"></div>
   <div class="row" id="dSpeed"><span class="lbl">Speed</span><button data-speed="0.5">0.5×</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></div>
-  <div class="row" id="dCam"><span class="lbl">Camera</span><button data-cam="auto">Auto</button><button data-cam="exterior">Aircraft</button><button data-cam="truck">Truck</button><button data-cam="door">Door</button><button data-cam="galley">Galley</button><button data-cam="explore">Interior · explore</button><button data-cam="follow" data-f="0">Driver</button><button data-cam="follow" data-f="1">Loader</button><button data-cam="follow" data-f="2">Cabin crew</button></div>
+  <div class="row" id="dCam"><span class="lbl">Camera</span><button data-cam="auto">Auto</button><button data-cam="exterior">Aircraft</button><button data-cam="truck">Truck</button><button data-cam="door">Door</button><button data-cam="galley">Front galley</button><button data-cam="rearGalley">Rear galley</button><button data-cam="rearDoor">D4R</button><button data-cam="rearTruck">Rear truck</button><button data-cam="jetbridge">D1L jetbridge</button><button data-cam="explore">Interior · explore</button><button data-cam="follow" data-f="0">Driver</button><button data-cam="follow" data-f="1">Loader</button><button data-cam="follow" data-f="2">Cabin crew</button></div>
+  <div class="row" id="dMode"><span class="lbl">Mode</span><button data-mode="front">Front · D1R</button><button data-mode="rear">Rear · D4R</button><button data-mode="both">Both galleys</button><button data-mode="explore">Explore cabin</button></div>
+  <div class="row" id="dCut"><span class="lbl">Cutaway <output class="cutVal" style="text-transform:none;letter-spacing:0;margin-left:6px"></output></span><button data-cutaxis="x" aria-pressed="false">X · nose–tail</button><button data-cutaxis="y" aria-pressed="false">Y · belly–roof</button><button data-cutaxis="z" aria-pressed="false">Z · stbd–port</button><input class="cutPos" type="range" min="-22.3" max="22.3" step="0.01" value="0" aria-label="Section position in metres" disabled><button data-cutflip aria-pressed="false">⇋ Flip</button><button data-cutreset>⟲ Reset</button></div>
   <div class="row" id="dMore"><span class="lbl">More</span><button id="dClean">⛶ Clean view</button><button id="dRestart">↺ Restart</button><button data-q="standard">Standard</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div>
 </div>
 <button id="reveal" class="glass reveal" aria-label="Show controls" title="Show controls">⋯</button>
@@ -563,14 +636,16 @@ comfortX.forEach((x,i)=>{ROWS.push({n:13+i,x,c:'Comfort'});for(const s of [-1,1]
 ROWS.push({n:22,x:3.5,c:'Main'});ecoBlock(3.5,-1,headMain);
 for(let k=0;k<10;k++){const x=4.4+k*.79;ROWS.push({n:23+k,x,c:'Main'});for(const s of [-1,1])ecoBlock(x,s,headMain)}
 ROWS.push({n:33,x:12.3,c:'Main'});ecoBlock(12.3,1,headMain);
-// Bulkheads, class divider and lavatories (1 forward, 1 mid-cabin, 2 ahead of the aft galley).
+// Bulkheads, class divider and lavatories (1 forward, 2 ahead of the aft galley). The former mid-cabin lavatory
+// beside row 22 (lav1, port, x 3.10–4.05) is removed in V8 step 2: its footprint is open cabin floor. Each entry
+// carries its own id, so the remaining lavatories keep the ids lav0, lav2 and lav3.
 function partition(x,low,high){for(const s of [-1,1]){box(.05,low,1.38,ivory,x,FL+low/2,s*1.03,lowerInt);box(.056,.12,1.38,dadoM,x,FL+.06,s*1.03,lowerInt);box(.06,.02,1.38,alu,x,FL+low+.01,s*1.03,lowerInt);if(high)CUT_HIDE.push(box(.05,.52,.83,ivory,x,FL+1.34,s*.755,lowerInt))}}
 partition(-16.18,1.08,true);partition(-5.47,1.25,false);
 for(const s of [-1,1])for(const zc of [.62,1.27]){box(.012,.215,.335,blk,-16.151,FL+.95,s*zc,lowerInt);box(.014,.185,.3,scrM,-16.149,FL+.95,s*zc,lowerInt);box(.03,.12,.36,netM,-16.14,FL+.6,s*zc,lowerInt)}
 function monument(x0,x1,side,name,doorFace){const w=x1-x0,xc=(x0+x1)/2;box(w,1.08,1.39,ivory,xc,FL+.54,side*1.025,lowerInt);box(w,.87,.82,ivory,xc,FL+1.515,side*.74,lowerInt);box(w+.006,.1,1.396,dadoM,xc,FL+.05,side*1.025,lowerInt);
 if(doorFace==='x+'){box(.02,1.8,.56,ivory2,x1+.011,FL+.93,side*.72,lowerInt);box(.022,1.8,.012,alu,x1+.012,FL+.93,side*.72,lowerInt);box(.02,.1,.04,metal,x1+.03,FL+1.0,side*.5,lowerInt);box(.012,.05,.09,accent,x1+.024,FL+1.12,side*.5,lowerInt);plaque(name,.42,.07,x1+.03,FL+1.74,side*.72,PI/2)}
 else{box(.6,1.8,.02,ivory2,xc,FL+.93,side*.319,lowerInt);box(.012,1.8,.022,alu,xc,FL+.93,side*.318,lowerInt);box(.04,.1,.02,metal,xc+.2,FL+1.0,side*.3,lowerInt);box(.09,.05,.012,accent,xc+.2,FL+1.12,side*.306,lowerInt);plaque(name,.42,.07,xc,FL+1.74,side*.305,side>0?PI:0)}}
-LAV_DEFS.push([-18.6,-17.75,1,'x+'],[3.1,4.05,1,'z'],[12.85,13.8,1,'z'],[12.85,13.8,-1,'z']);
+LAV_DEFS.push([-18.6,-17.75,1,'x+',0],[12.85,13.8,1,'z',2],[12.85,13.8,-1,'z',3]);
 // Curved sidewalls with bezelled window reveals and shades; sculpted overhead bins, PSUs, cove lighting and ceiling (hidden in cutaway).
 const WX0=-16.7,WX1=12.85,bezelG=(()=>{const rr=(s,w,h,r)=>{s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2)};const sh=new THREE.Shape();rr(sh,.34,.46,.15);const ho=new THREE.Path();rr(ho,.215,.315,.095);sh.holes.push(ho);const g=new THREE.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:3,curveSegments:8});g.translate(0,0,-.006);smooth(g);return g})();
 // Overhead bins: large pivoting bins with a smooth convex door (cubic profile), body, end ribs, latch pocket and edge trim.
@@ -900,6 +975,70 @@ function W2L(o,v){o.updateWorldMatrix(true,false);return v.applyMatrix4(_m4.copy
 function worldQuat(o,q=new THREE.Quaternion()){o.updateWorldMatrix(true,false);return o.getWorldQuaternion(q)}
 const IS_MOBILE=Math.min(innerWidth,innerHeight)<700||/iPhone|iPad|Android/i.test(navigator.userAgent);
 
+// =============================================================================
+// V8 STEP 1 (from v7 Dual Galley). Verified: simulation trace bit-identical to v7 (front, rear, both, seek);
+// rendered vs. unrendered runs identical with cutaway / x-ray / camera / quality changes; 533 linked twins.
+// =============================================================================
+// V8 · SIMULATION STATE ⟂ RENDERING STATE
+// The turnaround simulation owns its own transform tree of SimNodes: math-only Object3D containers that are never
+// added to the render scene and hold no geometry, material or visibility. Every pose, mechanism angle, attachment
+// (carried / stowed / riding) and presence flag the logic reads or writes lives there, or in plain data records
+// (World, Rear, truck scalars, cart.brake/fill/sealed, bay.locked, cp.item ...).
+// The Three.js scene is a VIEW of that state. View.sync() copies SimNode transforms onto their render twins once
+// per rendered frame (interpolating between the last two fixed 60 Hz steps), mirrors re-parenting, and the render
+// pass derives appearance (LED colours, tray fill, seals, strap visibility) from sim data. Nothing in the render path
+// (camera, cutaway, x-ray, quality, IK, casters, labels, interior explore) writes simulation state, so the timeline is
+// identical whether or not anything is drawn.
+// =============================================================================
+class SimNode extends THREE.Object3D{
+  constructor(name=''){super();this.isSimNode=true;this.name=name;this._present=true}
+  // Presence: the entity exists in the operation (deployed truck, unconsumed tray stack, fastened strap). Not visibility.
+  get present(){return this._present}
+  set present(v){this._present=!!v}
+  add(...objs){for(const o of objs)if(!o||!o.isSimNode)throw new Error('SimNode tree: only SimNodes may be attached ('+(o&&o.name||o)+')');return super.add(...objs)}
+}
+const SIM={root:new SimNode('sim-world')};
+const View=(()=>{
+  const simOf=new Map(),viewOf=new Map(),links=[],scalars=[];
+  simOf.set(scene,SIM.root);viewOf.set(SIM.root,scene);
+  // Exact TRS copy (no Euler/quaternion round trip, so twins start bit-identical to the geometry they mirror).
+  function copyTRS(d,s){d.position.copy(s.position);d.scale.copy(s.scale);
+    const de=d.rotation,se=s.rotation;de._x=se._x;de._y=se._y;de._z=se._z;de._order=se._order;
+    const dq=d.quaternion,sq=s.quaternion;dq._x=sq._x;dq._y=sq._y;dq._z=sq._z;dq._w=sq._w}
+  // Create (or return) the simulation twin of a render object. Ancestors are twinned as static frames.
+  // linked twins are copied to the view every frame; present:true also drives the view's visibility.
+  function twin(v,o={}){
+    let s=simOf.get(v);
+    if(!s){if(!v.parent)throw new Error('View.twin: object is not in the scene graph ('+v.name+')');
+      const p=twin(v.parent,{frame:true});s=new SimNode(v.name||v.type);copyTRS(s,v);p.add(s);simOf.set(v,s);viewOf.set(s,v)}
+    if(!o.frame&&!s._link){const L={s,v,present:!!o.present,pp:new THREE.Vector3(),pq:new THREE.Quaternion(),ppar:null};links.push(L);s._link=L;if(o.present)s.present=v.visible}
+    else if(o.present&&s._link&&!s._link.present){s._link.present=true;s.present=v.visible}
+    return s}
+  let capStep=-1;
+  // Called immediately before the last fixed step of a frame: the previous state for interpolation.
+  function capture(){capStep=Sim.step;for(const L of links){L.pp.copy(L.s.position);L.pq.copy(L.s.quaternion);L.ppar=L.s.parent}for(const o of scalars)o.capture()}
+  function alpha(acc){return capStep===Sim.step-1&&Sim.running?clamp(acc/H,0,1):1}
+  function noInterp(){capStep=-1}
+  function sync(a=1){
+    for(const L of links){const s=L.s,v=L.v,vp=viewOf.get(s.parent);
+      if(vp&&v.parent!==vp)vp.add(v);
+      if(a<1&&L.ppar===s.parent){v.position.lerpVectors(L.pp,s.position,a);v.quaternion.slerpQuaternions(L.pq,s.quaternion,a);v.scale.copy(s.scale)}
+      else copyTRS(v,s);
+      if(L.present)v.visible=s._present}}
+  // A hand / foot intent resolved in VIEW space. Intents that name an anchor node follow its interpolated render twin;
+  // free-form intents (rails while climbing) are shifted by the owning avatar's interpolation offset.
+  const _o=new THREE.Vector3(),_w=new THREE.Vector3();
+  function point(h,c,out=new THREE.Vector3()){
+    if(h.node){const vn=viewOf.get(h.node);if(vn){vn.updateWorldMatrix(true,false);out.copy(h.lf?h.lf():h.local||_o.set(0,0,0)).applyMatrix4(vn.matrixWorld);if(h.off)out.add(h.off);return out}}
+    out.copy(h.get());if(c&&c.view){c.view.getWorldPosition(_w);out.add(_w);out.sub(c.root.getWorldPosition(_w))}return out}
+  function audit(){const bad=[];for(const L of links){let o=L.s;while(o.parent)o=o.parent;if(o!==SIM.root)bad.push('sim node left the sim tree: '+L.s.name)}
+    SIM.root.traverse(o=>{if(!o.isSimNode)bad.push('render object inside sim tree: '+(o.name||o.type))});return bad}
+  return{twin,sync,capture,alpha,noInterp,point,audit,viewOf:s=>viewOf.get(s),simOf:v=>simOf.get(v),scalar:o=>scalars.push(o),get links(){return links}};
+})();
+// Hand-target metadata: keeps the exact logic getter and records which sim anchor (and local offset) it refers to.
+function tagAnchor(get,node,local=null,off=null){get.node=node;get.local=local;get.off=off;return get}
+function intent(get,n,grip){return{get,n,grip,node:get.node||null,local:get.local||null,lf:get.lf||null,off:get.off||null}}
+
 // ---------------- Geometry library ----------------------------------------------
 const _geoCache=new Map();
 const cachedGeo=(key,make)=>{let g=_geoCache.get(key);if(!g){g=make();_geoCache.set(key,g)}return g};
@@ -1059,6 +1198,7 @@ const STACK_Z=-41.98,RACK_Z=-41.62;
 // 2 ovens and 3 stowage compartments in a contour-shaped upper unit.
 // =============================================================================
 const FG=new THREE.Group();aircraft.add(FG);
+const FG_S=View.twin(FG,{frame:true});   // sim frame of the forward galley (stowed items live here)
 // Half-width of the fuselage skin at station x and height y (upper lobe), minus an inset.
 const skinHW=(x,y,inset=0)=>{const [r,cy]=ringAt(x);return Math.sqrt(Math.max(0,r*r-(y-cy)*(y-cy)))-inset};
 const bays=[],comps=[];
@@ -1120,7 +1260,7 @@ const bays=[],comps=[];
     rbox(.012,.05,.018,.004,M.red,.006,0,0,latch);box(.013,.012,.02,M.yellow,.007,.02,0,latch);
     const grip=new THREE.Object3D();grip.position.set(oven?.05:.03,oven?0:0,w-.04);hinge.add(grip);
     const led=mesh(sphGeo(.007,10,8),ledOff,UF+.006,yc-ROWH/2-.03,c.z+w/2-.02,FG);led.castShadow=false;
-    comps.push({...c,i,hinge,latch,grip,led,item:null,open:false,w,yc});
+    comps.push({...c,i,hinge:View.twin(hinge),latch:View.twin(latch),grip:View.twin(grip),led,item:null,open:false,w,yc});
   });
   // ---- trolley retention locks: bracket + pivot pin on the header, latch arm with yellow tip and rubber contact face.
   // Locked: arm hangs 0.10 m down across the trolley's upper front edge (contact face 2 mm from the trolley).
@@ -1133,15 +1273,18 @@ const bays=[],comps=[];
     box(.003,.07,.026,M.rubber,-.0075,-.05,0,piv);const cap=cylinder(.007,.007,.004,M.steel,.008,0,0,piv,12);cap.rotation.z=PI/2;
     const tip=new THREE.Object3D();tip.position.set(.016,-.08,0);piv.add(tip);
     const led=mesh(sphGeo(.006,10,8),ledGreen,GF+.058,FL+1.09,z+.12,FG);led.castShadow=false;
-    bays.push({b,z,lever:piv,tip,led,locked:true,cart:null});
+    bays.push({b,z,lever:View.twin(piv),tip:View.twin(tip),led,locked:true,cart:null});
   });
   galleyCutG.traverse(o=>{if(o.isMesh)o.castShadow=false});
 }
 const slideLamp=(()=>{const g=doors[0][0];const lamp=mesh(sphGeo(.016,10,8),ledRed,DX-.25,FL+1.27,-1.71,g);lamp.castShadow=false;return lamp})();
 // Hand targets on door 1R (they travel with the door): arming lever and control handle.
-const doorArmAnchor=new THREE.Object3D(),doorHandleAnchor=new THREE.Object3D();
-{const Z=(y,i)=>-(zAt(DX,y,.06)-i);doorArmAnchor.position.set(DX-.25,FL+1.04,Z(1.04,.045));doorHandleAnchor.position.set(DX+.21,FL+.74,Z(.74,.07));doors[0][0].add(doorArmAnchor,doorHandleAnchor)}
-function setDoor(open){for(const d of doors[0])d.position.set(-.9*Math.max(0,(open*3-1)/2),0,-.42*Math.min(1,open*3))}
+// Sim twins of the starboard door leaves: the logic opens the sim leaf; the render leaf follows through View.sync.
+const doorLeavesS=doors.map(L=>L.map(g=>View.twin(g)));
+const vArm=new THREE.Object3D(),vHandle=new THREE.Object3D();
+{const Z=(y,i)=>-(zAt(DX,y,.06)-i);vArm.position.set(DX-.25,FL+1.04,Z(1.04,.045));vHandle.position.set(DX+.21,FL+.74,Z(.74,.07));doors[0][0].add(vArm,vHandle)}
+const doorArmAnchor=View.twin(vArm),doorHandleAnchor=View.twin(vHandle);
+function setDoor(open){for(const d of doorLeavesS[0])d.position.set(-.9*Math.max(0,(open*3-1)/2),0,-.42*Math.min(1,open*3))}
 
 // =============================================================================
 // CATERING UNIT (kitchen dock): prep counter, tray stacks, supply rack, stairs.
@@ -1181,9 +1324,10 @@ const TRK={deck:.16,pivot:1.03,arm:4.80,bridgeStart:2.20,frameZ:-1.88,liftMax:.3
 function linkBetween(o,a,b){const d=b.clone().sub(a);o.position.copy(a).add(b).multiplyScalar(.5);o.scale.y=Math.max(.0001,d.length());o.quaternion.setFromUnitVectors(UP,d.normalize())}
 const unitLink=(r,m,p)=>cylinder(r,r,1,m,0,0,0,p,14);
 const logoTex=ptex(512,128,(g,w,h)=>{g.fillStyle='#edf2f3';g.fillRect(0,0,w,h);g.fillStyle='#286c73';g.fillRect(0,h-26,w,26);g.fillStyle='#1d4e55';g.font='bold 54px Arial';g.fillText('SKYCHEF',24,70);g.font='26px Arial';g.fillStyle='#4b7d84';g.fillText('High-lift catering · 01',26,100)});
+// The Truck record holds simulation state (scalars + SimNodes root/box/anchors/straps). Meshes live under vroot/vbox.
 class Truck{
   constructor(){
-    const g=this.root=new THREE.Group();scene.add(g);
+    const g=this.vroot=new THREE.Group();scene.add(g);
     for(const x of [-.52,.52])box(.12,.22,7.0,dark,x,.72,-.15,g);
     rbox(2.25,.46,5.65,.05,navy,0,.85,-.65,g);
     // Hollow, glazed cab.
@@ -1211,7 +1355,7 @@ class Truck{
     for(const z of [.9,1.0,1.1])rbox(.02,.035,.035,.008,z===1?M.yellow:ledGreen,-1.33,1.0,z,g);
     this.panelButton=new THREE.Object3D();this.panelButton.position.set(-1.345,1.0,1.0);g.add(this.panelButton);
     // ---- body ----
-    const b=this.box=new THREE.Group();g.add(b);
+    const b=this.vbox=new THREE.Group();g.add(b);
     box(2.50,.16,5.60,M.tread,0,-.08,-.60,b);
     for(const x of [-1.225,1.225]){box(.05,2.24,5.60,tShell,x,1.12,-.60,b);box(.058,.29,5.50,tAccent,x,.61,-.60,b);box(.065,.055,5.55,M.alu,x,.045,-.60,b);box(.02,.05,5.4,M.alu,x*.975,.25,-.6,b);
       const lg=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.65),std({map:logoTex,roughness:.5,transparent:true}));lg.position.set(x*1.024,1.55,-.9);lg.rotation.y=x>0?PI/2:-PI/2;b.add(lg);(this.logos=this.logos||[]).push(lg)}
@@ -1258,14 +1402,22 @@ class Truck{
     contactShadow(3.0,7.6,g,0,.011,-.2,.55);
     mergeStatic(g,new Set([...this.scissor.map(a=>a.beam),...this.pivots,...this.sliders.map(s=>s.w),...this.cyls.flatMap(c=>[c.outer,c.rod]),...this.feet.map(f=>f.arm)]));
     mergeStatic(b);
+    // Simulation twins: pose, body height, the anchors crew hands go to, and the restraint straps (presence = fastened).
+    this.root=View.twin(g,{present:true});this.box=View.twin(b);
+    this.shutter=View.twin(this.vshutter=this.shutter);this.shutterGrip=View.twin(this.shutterGrip);this.innerCurtain=View.twin(this.innerCurtain);
+    for(const k of ['steerL','steerR','panelButton','consoleKnob'])this[k]=View.twin(this[k]);
+    const simStrap=s=>{const t=View.twin(s,{present:true});t.userData.anchor=View.twin(s.userData.anchor);return t};
+    this.strapsF=this.strapsF.map(simStrap);this.strapsR=this.strapsR.map(simStrap);
+    View.scalar(this);
     this.reset();
   }
   reset(){
-    this.setPose(TK.x,TK.z,0);this.height=STOWED;this.targetHeight=STOWED;this.liftVel=0;this.outrigger=0;this.outTarget=0;this.bridgeLength=0;this.bridgeTarget=0;
+    this.setPose(this.home?.x??TK.x,this.home?.z??TK.z,0);this.height=STOWED;this.targetHeight=STOWED;this.liftVel=0;this.outrigger=0;this.outTarget=0;this.bridgeLength=0;this.bridgeTarget=0;
     this.shutterPos=1;this.shutterTarget=1;this.brake=true;this.speed=0;this.aboard=new Set();this.contactTime=0;this.contact=false;this.levelLocked=false;this.inhibit='';this.wheelAngle=0;
-    this.strapsF.forEach(s=>s.visible=false);this.strapsR.forEach(s=>s.visible=false);this.updateLogic();this.updateVisuals();
+    this.strapsF.forEach(s=>s.present=false);this.strapsR.forEach(s=>s.present=false);this.updateLogic();this.prev=null;
   }
-  setPose(x,z,yaw){this.root.position.set(x,0,z);this.root.rotation.y=yaw;this.atDock=Math.abs(x-TD.x)<.02&&Math.abs(z-TD.z)<.02&&Math.abs(yaw)<.01}
+  capture(){this.prev={h:this.height,o:this.outrigger,b:this.bridgeLength,s:this.shutterPos,w:this.wheelAngle}}
+  setPose(x,z,yaw){this.root.position.set(x,0,z);this.root.rotation.y=yaw;this.atDock=Math.abs(x-(this.dock?.x??TD.x))<.02&&Math.abs(z-(this.dock?.z??TD.z))<.02&&Math.abs(yaw)<.01}
   get stable(){return this.brake&&this.footContact}
   get aligned(){return this.atDock&&Math.abs(this.height-FL)<=.008}
   get requiredBridge(){return TRK.frameZ-(this.root.position.z+TRK.bridgeStart)+.012}
@@ -1297,25 +1449,29 @@ class Truck{
   strapLen(){return clamp(.04+this.shutterPos*1.9-.15,0,1.4)}
   shutterPoint(dy,face){return L2W(this.shutter,V(0,-1.96+this.shutterPos*1.9+dy,face))}
   barWorldY(){return this.shutterPoint(0,0).y}
+  // Hand target on the moving curtain: exact logic getter plus the sim anchor + live local offset for the view.
+  shutterAt(dy,face){const f=()=>this.shutterPoint(dy,face);f.node=this.shutter;f.lf=()=>V(0,-1.96+this.shutterPos*1.9+dy,face);return f}
   updateLogic(){const by=-1.96+this.shutterPos*1.9;this.shutterGrip.position.set(0,by,-.075);this.innerCurtain.position.set(0,by+.92,.05);this.box.position.y=this.height;const lat=smooth01(this.outrigger/.43),ver=smooth01((this.outrigger-.39)/.61),padY=.75*(1-ver)+.028*ver;this.footContact=padY<=.0285&&lat>.999}
-  updateVisuals(){
-    const b=this.box;b.position.y=this.height;
+  // VIEW ONLY: poses the scissor lift, stabilizers, bridge, shutter and wheels from (interpolated) simulation scalars.
+  updateVisuals(a=1){
+    const P=a<1?this.prev:null,I=(k,v)=>P?lerp(P[k],v,a):v;
+    const height=I('h',this.height),out=I('o',this.outrigger),br=I('b',this.bridgeLength),sp=I('s',this.shutterPos),wa=I('w',this.wheelAngle);
     this.beaconMat.emissiveIntensity=this.moving?(Math.sin(Sim.t*9)>0?3.4:.2):0;
-    const h=this.height-TRK.deck-TRK.pivot,d=Math.sqrt(Math.max(.01,TRK.arm**2-h*h)),mid=-.6;
-    for(const a of this.scissor)linkBetween(a.beam,_v1.set(a.x,TRK.pivot,mid-a.sign*d/2),_v2.set(a.x,this.height-TRK.deck,mid+a.sign*d/2));
+    const h=height-TRK.deck-TRK.pivot,d=Math.sqrt(Math.max(.01,TRK.arm**2-h*h)),mid=-.6;
+    for(const a of this.scissor)linkBetween(a.beam,_v1.set(a.x,TRK.pivot,mid-a.sign*d/2),_v2.set(a.x,height-TRK.deck,mid+a.sign*d/2));
     for(const p of this.pivots)p.position.y=TRK.pivot+h/2;
-    for(const s of this.sliders)s.w.position.set(s.x,s.top?this.height-TRK.deck:TRK.pivot,mid+s.sign*d/2);
+    for(const s of this.sliders)s.w.position.set(s.x,s.top?height-TRK.deck:TRK.pivot,mid+s.sign*d/2);
     for(const c of this.cyls){const a=V(c.x,TRK.pivot+.04,mid-d/2+.30),e=V(c.x,TRK.pivot+h*.72,mid+d*.22),j=a.clone().lerp(e,.56);linkBetween(c.outer,a,j);linkBetween(c.rod,j,e)}
-    for(const f of this.feet){const lat=smooth01(this.outrigger/.43),ver=smooth01((this.outrigger-.39)/.61),padY=.75*(1-ver)+.028*ver;
+    for(const f of this.feet){const lat=smooth01(out/.43),ver=smooth01((out-.39)/.61),padY=.75*(1-ver)+.028*ver;
       f.foot.position.set(f.side*(1.13+.62*lat),0,f.z);f.arm.position.x=f.side*(1.13+.32*lat);f.arm.scale.x=.4+.9*lat;
       f.pad.position.y=padY;f.sleeve.position.y=.66;f.rod.position.y=(.81+padY)/2;f.rod.scale.y=(.81-padY)/.8;f.ring.visible=this.footContact}
-    const l=Math.max(.001,this.bridgeLength),z=TRK.bridgeStart+l/2;
-    this.bridge.visible=this.bridgeLength>.001;this.bridgeDeck.scale.z=l;this.bridgeDeck.position.z=z;
+    const l=Math.max(.001,br),z=TRK.bridgeStart+l/2;
+    this.bridge.visible=br>.001;this.bridgeDeck.scale.z=l;this.bridgeDeck.position.z=z;
     for(const a of this.bridgeSide){a.rail.scale.z=a.toe.scale.z=a.mid.scale.z=l;a.rail.position.z=a.toe.position.z=a.mid.position.z=z;a.post.position.z=TRK.bridgeStart+l-.025}
     this.bumper.position.z=TRK.bridgeStart+l;this.bumper.scale.z=this.contact?.8:1;
     this.switches.forEach(s=>{s.housing.position.z=s.ind.position.z=TRK.bridgeStart+l-.025;s.ind.material=this.contact?ledGreen:yellow});
-    const sp=this.shutterPos;this.slats.forEach((s,k)=>{const yRoll=-.1-k*.2+sp*1.98;s.visible=yRoll<-.02;s.position.y=Math.min(-.1,yRoll)});this.shutterHandle.position.y=-1.96+sp*1.9;{const sl=this.strapLen(),by=-1.96+sp*1.9;this.pullStrap.visible=this.strapLoop.visible=sl>.02;this.pullStrap.scale.y=Math.max(.001,sl);this.pullStrap.position.y=by-sl/2;this.strapLoop.position.y=by-sl}
-    for(const w of this.wheels)w.rotation.x=this.wheelAngle;
+    this.slats.forEach((s,k)=>{const yRoll=-.1-k*.2+sp*1.98;s.visible=yRoll<-.02;s.position.y=Math.min(-.1,yRoll)});this.shutterHandle.position.y=-1.96+sp*1.9;{const sl=clamp(.04+sp*1.9-.15,0,1.4),by=-1.96+sp*1.9;this.pullStrap.visible=this.strapLoop.visible=sl>.02;this.pullStrap.scale.y=Math.max(.001,sl);this.pullStrap.position.y=by-sl/2;this.strapLoop.position.y=by-sl}
+    for(const w of this.wheels)w.rotation.x=wa;
   }
   spin(ds){this.wheelAngle+=ds/.48}
   local(x,z,y=0){return L2W(this.box,V(x,y,z))}
@@ -1365,10 +1521,17 @@ function makeCart(def,used){
     rbox(.05,.012,.04,.004,kind==='brake'?M.red:M.green,e*.025,0,0,p);const pt=new THREE.Object3D();pt.position.set(e*.04,.01,0);p.add(pt);pedals.push({p,e,kind,tip:pt})}
   contactShadow(L+.16,W+.16,g,0,.004,0,.9);
   g.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(g);mergeStatic(door);
-  return {mesh:g,def,used,L,W,door,doorGrip,seal,trays,trayN:n,anchors,casters,pedals,brake:true,owner:null,fill:0,id:(used?'R':'F')+def.bay,last:V(),casterYaw:0};
+  // Simulation side: body pose, hinged door, grip anchors and brake pedals are SimNodes; seal, trays and casters are view only.
+  const body=View.twin(g,{present:true}),sAnch={end:{},side:{}};
+  for(const k of ['end','side'])for(const e of [-1,1])sAnch[k][e]=anchors[k][e].map(a=>View.twin(a));
+  return {body,view:g,def,used,L,W,door:View.twin(door),doorGrip:View.twin(doorGrip),seal,trays,trayN:n,anchors:sAnch,casters,
+    pedals:pedals.map(p=>({p:View.twin(p.p),e:p.e,kind:p.kind,tip:View.twin(p.tip)})),brake:true,sealed:false,owner:null,fill:0,id:(used?'R':'F')+def.bay,last:V(),casterYaw:0};
 }
-function setTrays(c,frac){c.trays.count=Math.round(c.trayN*clamp(frac,0,1));c.fill=frac}
-function setCartBrakeVisual(c){for(const p of c.pedals)p.p.rotation.z=(p.kind==='brake'?(c.brake?-.32:0):(c.brake?0:-.32))*p.e}
+// Simulation: tray fill fraction (the view shows Math.round(trayN × fill) trays).
+function setTrays(c,frac){c.fill=frac}
+// Simulation: the brake/release pedals are mechanism state (their tips are foot targets), driven by c.brake.
+function setBrakePedals(c){for(const p of c.pedals)p.p.rotation.z=(p.kind==='brake'?(c.brake?-.32:0):(c.brake?0:-.32))*p.e}
+const trayCount=c=>Math.round(c.trayN*clamp(c.fill,0,1));
 // Supply items: standard units and oven racks. Local X = long axis; grips on the long sides near each end.
 function makeItem(def,used){
   const g=new THREE.Group();scene.add(g);let dims;
@@ -1383,14 +1546,14 @@ function makeItem(def,used){
     for(const s of [-1,1])label(used?'SU · RTN':def.label,.24,.06,s*.204,.09,0,s*PI/2,g,used?'#566876':'#f1f4f5','#102a36');
   }
   g.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(g);
-  return {mesh:g,def,used,kind:def.kind,dims,owner:null,id:(used?'u':'f')+def.comp};
+  return {body:View.twin(g,{present:true}),view:g,def,used,kind:def.kind,dims,owner:null,id:(used?'u':'f')+def.comp};
 }
 function makeStack(def,k){
   const g=new THREE.Group();scene.add(g);const dims={L:.34,H:.30,W:.26};
   for(let i=0;i<6;i++)rbox(.34,.044,.26,.008,def.cart===1?typeMat('#4a8fe0'):mat(i%2?'#e2e8ea':'#eef2f3',.05,.55),0,.025+i*.05,0,g);
   for(const s of [-1,1])for(const x of [-.1,.1])box(.05,.03,.006,M.seal,x,.2,s*.131,g);
   label(def.label,.2,.045,0,.2,.132,0,g,'#ffffff','#1f3442');
-  g.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(g);return {mesh:g,def,dims,owner:null,id:'s'+k};
+  g.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(g);return {body:View.twin(g,{present:true}),view:g,def,dims,owner:null,id:'s'+k};
 }
 
 // =============================================================================
@@ -1424,7 +1587,7 @@ function bifold(hinge,phi,parent,cabinFace){
   box(.012,.12,.03,M.alu,.29,1.0,0,pB);if(cabinFace){rbox(.06,.025,.006,.003,lavM.green,.25,1.22,-.016,pB)}
   return{dg,pA,pB,set(th){pA.rotation.y=-th;pB.rotation.y=2*th}};
 }
-function buildLav([x0,x1,s,face],li){
+function buildLav([x0,x1,s,face,li]){
   const g=new THREE.Group();g.name='lav'+li;lowerInt.add(g);const w=x1-x0,xc=(x0+x1)/2,zi=s*.33,t=.025,top=FL+2.02,fwd=x0<-18,zt=face==='z';
   const W=(lx,ly,lz)=>V(x0+lx,FL+ly,s*lz);const zo=y=>Math.min(1.72,skinHW(xc,y,.085));
   // Layout (local: lx from the forward wall, lz outboard from the centre line). 'x+' = door in the aft wall (forward
@@ -1512,11 +1675,11 @@ function buildLav([x0,x1,s,face],li){
   const inside=zt?p=>p.x>x0&&p.x<x1&&s*p.z>.21&&s*p.z<1.75:p=>p.x>x0&&p.x<x1+.14&&s*p.z>.33&&s*p.z<1.75;
   const inView=zt?{x:x0+.70,z:s*.47,yaw:Math.atan2(s*(cz-.47),-(.70-.22)),pitch:-.5}:{x:x1-.06,z:s*.70,yaw:PI-s*.38,pitch:-.5};
   const outView=zt?{x:xc,z:0,yaw:s>0?PI/2:-PI/2,pitch:-.05}:{x:x1+.48,z:s*.62,yaw:PI,pitch:-.05};
-  const D={id:'lav'+li,name:fwd?'Forward lavatory':li===1?'Mid-cabin lavatory':s>0?'Aft lavatory (left)':'Aft lavatory (right)',short:'lavatory',kind:'lav',open:0,target:0,door,hot,
+  const D={id:'lav'+li,name:fwd?'Forward lavatory':s>0?'Aft lavatory (left)':'Aft lavatory (right)',short:'lavatory',kind:'lav',open:0,target:0,door,hot,
     apply(v){this.door.set(v*1.36)},box(){const b=[];if(this.open<.98)b.push(closedBox);if(this.open>.02)b.push(openBox);return b},inside,center:W(w/2+.08,0,.72),inView,outView};
   clipify(door.dg);D.apply(0);EXPL.doors.push(D);EXPL.lavs.push(D);return D;
 }
-LAV_DEFS.forEach(buildLav);
+LAV_DEFS.forEach(d=>buildLav(d));
 // Flight-deck door: one hinged leaf in the bulkhead doorway, cabin face with sign, handle, viewer and keypad.
 const ckDoor=(()=>{const piv=new THREE.Group();piv.position.set(-18.62,FL+.005,.32);cutHideG.add(piv);
   const faces=[lavM.wall2,std({color:'#283c49',roughness:.6}),M.alu,M.alu,M.alu,M.alu];
@@ -1801,15 +1964,19 @@ const CREW_DEFS=[
   // Cabin crew: after the reference flight attendants (bun, side-swept fringe, pillbox hat, scarf, fitted jacket).
   {id:'cabin',role:'Cabin crew',tag:'CABIN CREW',color:'#ff6b8b',skin:'#ebc3a1',hair:'#2e1e15',hairStyle:'bun',brow:'#4a3326',browW:.0024,iris:'#4b3020',lip:'#b5434d',pillbox:'#1d2b4f',suit:'#1d2b4f',scarf:'#c62f3a',shirt:'#f2f4f6',hem:true,speed:1.0}];
 class Crew{
-  constructor(d){Object.assign(this,{id:d.id,role:d.role,color:d.color,baseSpeed:d.speed});Object.assign(this,makeFigure(d));this.reset()}
+  // Simulation: root (pose, riding/attachment) and carry anchor are SimNodes. View: the articulated figure (view),
+  // its IK joints (P), label, ring and foot shadows. vis holds view-only smoothing state, rebuilt on resetEpoch.
+  constructor(d){Object.assign(this,{id:d.id,role:d.role,color:d.color,baseSpeed:d.speed});const f=makeFigure(d);Object.assign(this,f);
+    this.view=f.root;this.vcarry=f.carry;this.root=View.twin(f.root,{present:true});this.carry=View.twin(f.carry);this.resetEpoch=0;this.gaitEpoch=0;this.vis=null;this.reset()}
   reset(){
     free(this.root);this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);this.carry.rotation.set(0,0,0);this.carry.position.set(0,CARRY_Y,.37);
     Object.assign(this,{pose:'idle',moving:false,stride:0,targetYaw:0,doing:'Standing by',wait:'',holding:null,cart:null,cartGrip:null,seated:false,seat:null,climbing:null,locks:new Set(),speed:this.baseSpeed,wave:false,look:null});
     this.hands={L:null,R:null};this.foot={L:null,R:null};
-    this.vis={init:false,lean:0,drop:0,leanX:0,dropX:0,w:{L:0,R:0},fw:{L:0,R:0},curl:{L:.2,R:.2},feet:null,prev:V(),hand:{L:V(),R:V()},bob:0};
+    this.resetEpoch++;this.gaitEpoch++;   // tell the view to rebuild its smoothing / gait state
   }
   get pos(){return this.root.position}
   world(out=V()){return this.root.getWorldPosition(out)}
+  viewWorld(out=V()){return this.view.getWorldPosition(out)}
 }
 
 // ---------------- IK ------------------------------------------------------------
@@ -1834,15 +2001,17 @@ const yawOfObj=o=>{o.getWorldQuaternion(_iqa);const e=new THREE.Euler().setFromQ
 
 // ---------------- Visual pass (every frame, simulated dt; also run at the end of a seek) ----------------
 const _R=V(),_F=V(),_Lv=V(),_T=V(),_rest=V(),_pole=V(),_pn=V(),_tmp=V();
+const freshVis=c=>({epoch:c.resetEpoch,gait:-1,lean:0,drop:0,leanX:0,dropX:0,w:{L:0,R:0},fw:{L:0,R:0},curl:{L:.2,R:.2},feet:null,prev:V(),hand:{L:V(),R:V()},bob:0});
 function crewVisual(c,dt){
-  const P=c.P,v=c.vis,R=c.root.getWorldPosition(_R),riding=c.root.parent!==scene,yaw=riding?yawOfObj(c.root):c.root.rotation.y;
+  if(!c.vis||c.vis.epoch!==c.resetEpoch)c.vis=freshVis(c);
+  const VR=c.view,P=c.P,v=c.vis,R=VR.getWorldPosition(_R),riding=VR.parent!==scene,yaw=yawOfObj(VR);
   const fwd=_F.set(Math.sin(yaw),0,Math.cos(yaw)),left=_Lv.set(fwd.z,0,-fwd.x),k=1-Math.exp(-10*dt),kw=dt*3.2;
   // Activity posture.
   let lean=0,drop=0;switch(c.pose){case'push':lean=.15;break;case'pull':lean=-.03;break;case'carry':lean=.04;break;case'low':lean=.22;drop=.16;break;case'reach':lean=-.03;break;case'check':lean=.08;break;case'operate':lean=.05;break}
   if(c.seated){lean=-.08;drop=0}
   // Gait / feet.
   const moving=!riding&&!c.seated&&!c.climbing;
-  if(!v.feet||!v.init){v.feet=['L','R'].map((S,i)=>{const s=i?-1:1,p=V().copy(R).addScaledVector(left,s*.1);return{S,s,plant:p,pos:p.clone(),yaw,swing:0,from:V(),to:V(),fy:yaw,ty:yaw,dur:.3,lift:0}});v.prev.copy(R);v.init=true}
+  if(!v.feet||v.gait!==c.gaitEpoch){v.feet=['L','R'].map((S,i)=>{const s=i?-1:1,p=V().copy(R).addScaledVector(left,s*.1);return{S,s,plant:p,pos:p.clone(),yaw,swing:0,from:V(),to:V(),fy:yaw,ty:yaw,dur:.3,lift:0}});v.prev.copy(R);v.gait=c.gaitEpoch}
   const vel=dt>0?_tmp.subVectors(R,v.prev).multiplyScalar(1/dt):_tmp.set(0,0,0);vel.y=0;const speed=Math.min(2.5,vel.length());v.prev.copy(R);
   let bob=0;
   for(const f of v.feet){
@@ -1860,7 +2029,7 @@ function crewVisual(c,dt){
   v.bob+=(bob-v.bob)*Math.min(1,dt*20);
   // Reach assistance: pick the least-effort lean/crouch (grid search) that brings every active hand target
   // inside 92 % of arm length; posture blends toward it. Stand spots are chosen so this stays small.
-  const tgt={};for(const S of ['L','R']){const h=c.hands[S];v.w[S]=clamp(v.w[S]+(h?kw:-kw),0,1);tgt[S]=h?h.get():null}
+  const tgt={};for(const S of ['L','R']){const h=c.hands[S];v.w[S]=clamp(v.w[S]+(h?kw:-kw),0,1);tgt[S]=h?View.point(h,c):null}
   {const act=[];for(const S of ['L','R'])if(tgt[S]&&v.w[S]>.02)act.push(S);let bl=0,bd=0;
    if(act.length&&!c.seated&&!c.climbing){let best=1e9,bestX=1e9,fl=0,fd=0;
      // Inside the cabin the head and chest must also stay clear of the curved fuselage wall and door linings.
@@ -1877,12 +2046,12 @@ function crewVisual(c,dt){
   v.lean+=(Math.max(lean,v.leanX)-v.lean)*k;v.drop+=(Math.max(drop,v.dropX)-v.drop)*k;
   P.hips.position.y=FIG.hip-v.drop-v.bob*.02;P.spine.rotation.x=v.lean;P.hips.rotation.set(0,0,0);
   // Seated / climbing overrides for the legs.
-  if(c.seated){const s0=c.root;for(const S of ['L','R']){const s=S==='L'?1:-1,t=L2W(s0,V(s*.12,.62,.46));ik2(P['hip'+S],P['knee'+S],FIG.thigh,FIG.shin,t,_pole.copy(fwd).add(UP));orientFoot(P['ank'+S],yaw)}}
+  if(c.seated){const s0=VR;for(const S of ['L','R']){const s=S==='L'?1:-1,t=L2W(s0,V(s*.12,.62,.46));ik2(P['hip'+S],P['knee'+S],FIG.thigh,FIG.shin,t,_pole.copy(fwd).add(UP));orientFoot(P['ank'+S],yaw)}}
   else if(c.climbing){const cl=c.climbing,ph=Math.sin(cl.phase*7);for(const S of ['L','R']){const s=S==='L'?1:-1,t=V(R.x+left.x*s*.1,R.y+.16+(s*ph>0?.18:0),R.z+left.z*s*.1).addScaledVector(fwd,.18);ik2(P['hip'+S],P['knee'+S],FIG.thigh,FIG.shin,t.add(V(0,FIG.ank,0)),_pole.copy(fwd));orientFoot(P['ank'+S],yaw)}}
   else for(const f of v.feet){const S=f.S,ft=c.foot[S];let t=V(f.pos.x,f.pos.y+f.lift+FIG.ank,f.pos.z),fy=f.yaw;
-    v.fw[S]=clamp(v.fw[S]+(ft?kw*1.4:-kw*1.4),0,1);if(v.fw[S]>0&&ft){const pt=ft.get();t.lerp(V(pt.x,pt.y+FIG.ank*.7,pt.z),smooth01(v.fw[S]))}
+    v.fw[S]=clamp(v.fw[S]+(ft?kw*1.4:-kw*1.4),0,1);if(v.fw[S]>0&&ft){const pt=View.point(ft,c);t.lerp(V(pt.x,pt.y+FIG.ank*.7,pt.z),smooth01(v.fw[S]))}
     ik2(P['hip'+S],P['knee'+S],FIG.thigh,FIG.shin,t,_pole.copy(fwd).multiplyScalar(1).addScaledVector(UP,.1));orientFoot(P['ank'+S],fy,v.fw[S]>0?-.25*v.fw[S]:0);
-    c.fsh[S==='L'?0:1].position.set(f.pos.x,f.pos.y+.004,f.pos.z);c.fsh[S==='L'?0:1].rotation.set(-PI/2,fy,0,'YXZ');c.fsh[S==='L'?0:1].visible=c.root.visible}
+    c.fsh[S==='L'?0:1].position.set(f.pos.x,f.pos.y+.004,f.pos.z);c.fsh[S==='L'?0:1].rotation.set(-PI/2,fy,0,'YXZ');c.fsh[S==='L'?0:1].visible=VR.visible}
   if(c.seated||c.climbing)for(const m of c.fsh)m.visible=false;
   // Arms: blend rest → task target, then IK; orient palms; curl fingers.
   const swing=moving?clamp((v.feet[1].pos.clone().sub(R).dot(fwd)-v.feet[0].pos.clone().sub(R).dot(fwd))*.7,-.16,.16):0;
@@ -1906,7 +2075,7 @@ function crewVisual(c,dt){
   P.head.rotation.y+=(hy-P.head.rotation.y)*k;P.head.rotation.x+=(hp-P.head.rotation.x)*k;
 }
 // Hand-to-target residual (metres) after the visual pass, for diagnostics.
-function handError(c,S){const h=c.hands[S];if(!h||c.vis.w[S]<.999)return null;const wr=c.P['wr'+S];const g=L2W(wr,V(0,-.055,0));return g.distanceTo(h.get())}
+function handError(c,S){const h=c.hands[S];if(!h||!c.vis||c.vis.w[S]<.999)return null;const wr=c.P['wr'+S];const g=L2W(wr,V(0,-.055,0));return g.distanceTo(View.point(h,c))}
 
 // =============================================================================
 // COROUTINE ENGINE. A process is a generator yielding waiters with step(dt)→done.
@@ -1941,9 +2110,9 @@ function narrate(text,c,cam,at){Sim.focus={text,crew:c||null,cam:cam||Sim.focus.
 // Every upright object (crew roots, trolleys) is normalised back to a pure yaw so rotation.y stays the true heading.
 const _eY=new THREE.Euler();
 function attachUpright(parent,o){parent.attach(o);_eY.setFromQuaternion(o.quaternion,'YXZ');if(Math.abs(_eY.x)<1e-3&&Math.abs(_eY.z)<1e-3)o.rotation.set(0,_eY.y,0);return o}
-const free=o=>{if(o.parent!==scene)attachUpright(scene,o)};
+const free=o=>{if(o.parent!==SIM.root)attachUpright(SIM.root,o)};
 // Fixed-step crew logic: facing is integrated here (not per frame) so it is identical in replay.
-function crewLogic(c,dt){if(c.seated||c.root.parent!==scene)return;const d=wrapA(c.targetYaw-c.root.rotation.y);c.root.rotation.y=wrapA(c.root.rotation.y+clamp(d,-6*dt,6*dt))}
+function crewLogic(c,dt){if(c.seated||c.root.parent!==SIM.root)return;const d=wrapA(c.targetYaw-c.root.rotation.y);c.root.rotation.y=wrapA(c.root.rotation.y+clamp(d,-6*dt,6*dt))}
 
 // ---------------- Movement primitives -------------------------------------------
 function walker(c,pts,o={}){
@@ -1966,21 +2135,21 @@ const yawTo=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 const GRASP=.42,RELEASE=.28,END_STAND=HANDLE_OUT+.35,SIDE_STAND=.014+.33;
 // Standing spot for a grip: {end:±1} behind a handle bar, {side:±1} beside a top rail.
 function gripPoint(cart,g,out=V()){
-  const lx=g.end?g.end*(cart.L/2+END_STAND):0,lz=g.side?g.side*(cart.W/2+SIDE_STAND):(g.lat||0),yaw=cart.mesh.rotation.y,p=cart.mesh.position;
+  const lx=g.end?g.end*(cart.L/2+END_STAND):0,lz=g.side?g.side*(cart.W/2+SIDE_STAND):(g.lat||0),yaw=cart.body.rotation.y,p=cart.body.position;
   return out.set(p.x+lx*Math.cos(yaw)+lz*Math.sin(yaw),p.y,p.z-lx*Math.sin(yaw)+lz*Math.cos(yaw));
 }
 // Assign two contact points to the left/right hand of a crew member facing `faceYaw`.
 function lrAssign(c,faceYaw,ga,gb){const left=V(Math.cos(faceYaw),0,-Math.sin(faceYaw)),pa=ga(),pb=gb();return pa.sub(c.pos).dot(left)>=pb.sub(c.pos).dot(left)?[ga,gb]:[gb,ga]}
 function* grip(c,cart,g,via=[]){
-  free(cart.mesh);const gp=gripPoint(cart,g);yield* walk(c,[...via,gp]);const fy=yawTo(c.pos,cart.mesh.position);c.targetYaw=fy;yield wait(.18);
-  const an=g.end?cart.anchors.end[g.end]:cart.anchors.side[g.side],ga=()=>L2W(an[0],V()),gb=()=>L2W(an[1],V()),[gl,gr]=lrAssign(c,fy,ga,gb);
-  const pn=g.end?()=>{const d=V().subVectors(cart.mesh.position,c.pos);d.y=0;d.normalize();d.y=-.9;return d.normalize()}:()=>V(0,-1,0);
-  c.hands.L={get:gl,n:pn,grip:true};c.hands.R={get:gr,n:pn,grip:true};cart.owner=c;c.cart=cart;c.cartGrip=g;c.pose='push';c.look=null;
+  free(cart.body);const gp=gripPoint(cart,g);yield* walk(c,[...via,gp]);const fy=yawTo(c.pos,cart.body.position);c.targetYaw=fy;yield wait(.18);
+  const an=g.end?cart.anchors.end[g.end]:cart.anchors.side[g.side],ga=tagAnchor(()=>L2W(an[0],V()),an[0]),gb=tagAnchor(()=>L2W(an[1],V()),an[1]),[gl,gr]=lrAssign(c,fy,ga,gb);
+  const pn=g.end?()=>{const d=V().subVectors(cart.body.position,c.pos);d.y=0;d.normalize();d.y=-.9;return d.normalize()}:()=>V(0,-1,0);
+  c.hands.L=intent(gl,pn,true);c.hands.R=intent(gr,pn,true);cart.owner=c;c.cart=cart;c.cartGrip=g;c.pose='push';c.look=null;
   yield wait(GRASP);
 }
 function* ungrip(c){const cart=c.cart;c.hands.L=c.hands.R=null;c.pose='idle';yield wait(RELEASE);if(cart&&cart.owner===c)cart.owner=null;c.cart=null;c.cartGrip=null}
 function cartMover(c,cart,g,pts,o={}){
-  const spd=o.speed||.7,p=cart.mesh.position;let i=0;
+  const spd=o.speed||.7,p=cart.body.position;let i=0;
   return{step(d){
     if(o.gate&&!o.gate()){c.moving=false;c.wait=o.gateText||'Waiting — access not ready';return false}
     if(o.gate)c.wait='';
@@ -1991,45 +2160,45 @@ function cartMover(c,cart,g,pts,o={}){
     gripPoint(cart,g,c.root.position);c.targetYaw=yawTo(c.root.position,p);c.stride+=moved;c.moving=moved>0;
     if(i>=pts.length){c.moving=false;return true}return false}};
 }
-function* moveCart(c,cart,g,pts,o){free(cart.mesh);free(c.root);yield cartMover(c,cart,g,Array.isArray(pts)?pts:[pts],o)}
+function* moveCart(c,cart,g,pts,o){free(cart.body);free(c.root);yield cartMover(c,cart,g,Array.isArray(pts)?pts:[pts],o)}
 function* turnCart(c,cart,g,yaw,rate=.8){
-  free(cart.mesh);free(c.root);const m=cart.mesh;
+  free(cart.body);free(c.root);const m=cart.body;
   yield{step(d){const df=wrapA(yaw-m.rotation.y),st=clamp(df,-rate*d,rate*d);m.rotation.y=wrapA(m.rotation.y+st);
     gripPoint(cart,g,c.root.position);c.targetYaw=yawTo(c.root.position,m.position);c.stride+=Math.abs(st)*(cart.L/2+END_STAND);c.moving=Math.abs(st)>0;c.pose='push';
     if(Math.abs(df)<1e-4){m.rotation.y=yaw;c.moving=false;return true}return false}};
 }
 // Wheel brakes (foot pedals) — distinct from the galley retention locks.
 function* footPedal(c,cart,brake){
-  const want=brake?'brake':'release',e=c.cartGrip&&c.cartGrip.end?c.cartGrip.end:(V().subVectors(c.pos,cart.mesh.position).dot(V(Math.cos(cart.mesh.rotation.y),0,-Math.sin(cart.mesh.rotation.y)))>0?1:-1);
-  const pd=cart.pedals.find(p=>p.e===e&&p.kind===want),pp=()=>L2W(pd.tip,V()),left=V(Math.cos(c.root.rotation.y),0,-Math.sin(c.root.rotation.y)),S=pp().sub(c.pos).dot(left)>0?'L':'R';
-  c.foot[S]={get:pp};yield wait(.32);cart.brake=brake;setCartBrakeVisual(cart);yield wait(.22);c.foot[S]=null;yield wait(.18);
+  const want=brake?'brake':'release',e=c.cartGrip&&c.cartGrip.end?c.cartGrip.end:(V().subVectors(c.pos,cart.body.position).dot(V(Math.cos(cart.body.rotation.y),0,-Math.sin(cart.body.rotation.y)))>0?1:-1);
+  const pd=cart.pedals.find(p=>p.e===e&&p.kind===want),pp=tagAnchor(()=>L2W(pd.tip,V()),pd.tip),left=V(Math.cos(c.root.rotation.y),0,-Math.sin(c.root.rotation.y)),S=pp().sub(c.pos).dot(left)>0?'L':'R';
+  c.foot[S]=intent(pp,null,false);yield wait(.32);cart.brake=brake;setBrakePedals(cart);yield wait(.22);c.foot[S]=null;yield wait(.18);
 }
 // Items: grips on the long side faces near the end closest to the crew member.
 function itemGrips(item,c,inset=.09){
-  const d=item.dims,m=item.mesh;m.updateWorldMatrix(true,false);const ax=V(1,0,0).transformDirection(m.matrixWorld),az=V(0,0,1).transformDirection(m.matrixWorld),
-    yaw=c.root.parent===scene?c.root.rotation.y:yawOfObj(c.root),left=V(Math.cos(yaw),0,-Math.sin(yaw)),toC=V().subVectors(c.world(),m.getWorldPosition(V()));
+  const d=item.dims,m=item.body;m.updateWorldMatrix(true,false);const ax=V(1,0,0).transformDirection(m.matrixWorld),az=V(0,0,1).transformDirection(m.matrixWorld),
+    yaw=c.root.parent===SIM.root?c.root.rotation.y:yawOfObj(c.root),left=V(Math.cos(yaw),0,-Math.sin(yaw)),toC=V().subVectors(c.world(),m.getWorldPosition(V()));
   if(Math.abs(left.dot(az))>=Math.abs(left.dot(ax))){// grip the ±z faces, near the end facing the carrier (long axis points at the carrier)
     const end=toC.dot(ax)>=0?1:-1,gx=end*(d.L/2-inset);return{end,off:d.L/2-inset,carryYaw:end>0?PI/2:-PI/2,pa:V(gx,d.H*.55,d.W/2+.004),pb:V(gx,d.H*.55,-(d.W/2+.004)),near:V(end*d.L/2,d.H*.5,0)}}
   const end=toC.dot(az)>=0?1:-1,gz=end*(d.W/2-Math.min(inset,d.W/2-.03));// grip the ±x faces (item lies across the carrier)
   return{end,off:Math.abs(gz),carryYaw:end>0?PI:0,pa:V(d.L/2+.004,d.H*.55,gz),pb:V(-(d.L/2+.004),d.H*.55,gz),near:V(0,d.H*.5,end*d.W/2)};
 }
 function itemHands(c,item,faceYaw,inset){
-  const G=itemGrips(item,c,inset),ga=()=>L2W(item.mesh,G.pa.clone()),gb=()=>L2W(item.mesh,G.pb.clone()),[gl,gr]=lrAssign(c,faceYaw,ga,gb);
-  const n=g=>()=>{const ctr=L2W(item.mesh,V(0,item.dims.H*.55,0));return ctr.sub(g()).setY(0).normalize()};
-  c.hands.L={get:gl,n:n(gl),grip:true};c.hands.R={get:gr,n:n(gr),grip:true};item.grip=G;return G;
+  const G=itemGrips(item,c,inset),ga=tagAnchor(()=>L2W(item.body,G.pa.clone()),item.body,G.pa),gb=tagAnchor(()=>L2W(item.body,G.pb.clone()),item.body,G.pb),[gl,gr]=lrAssign(c,faceYaw,ga,gb);
+  const n=g=>()=>{const ctr=L2W(item.body,V(0,item.dims.H*.55,0));return ctr.sub(g()).setY(0).normalize()};
+  c.hands.L=intent(gl,n(gl),true);c.hands.R=intent(gr,n(gr),true);item.grip=G;return G;
 }
 function* settleCarry(c,item,dur=.5){// item already parented to c.carry: ease it onto the anchor
-  const m=item.mesh,lp=m.position.clone(),lq=m.quaternion.clone(),Z=V(),I=new THREE.Quaternion();
+  const m=item.body,lp=m.position.clone(),lq=m.quaternion.clone(),Z=V(),I=new THREE.Quaternion();
   yield tween(dur,k=>{m.position.lerpVectors(lp,Z,k);m.quaternion.slerpQuaternions(lq,I,k)});m.position.set(0,0,0);m.quaternion.identity();
 }
 // Pick an item. With `out` (unit vector out of an opening) the item is first drawn out: one hand hooks its front
 // face (when the opening is too tight for side grips, o.depth), then both hands take the sides and slide it clear
 // while the body steps back (o.retreat); the carrier then backs off (o.backoff) before bringing it to the carry anchor.
 function* pickItem(c,item,o={}){
-  yield* settleFacing(c);free(item.mesh);const m=item.mesh;item.owner=c;c.holding=item;c.pose=o.pose||'carry';
+  yield* settleFacing(c);free(item.body);const m=item.body;item.owner=c;c.holding=item;c.pose=o.pose||'carry';
   let G=itemGrips(item,c,o.inset),pulled=0;
   if(o.out&&o.depth!=null){const d1=Math.max(0,o.depth-G.off+.03);if(d1>.005){const nf=G.near.clone(),S=handFor(c,L2W(m,nf.clone()));
-      c.hands[S]={get:()=>L2W(m,nf.clone()),n:()=>o.out.clone().negate(),grip:true};yield wait(GRASP);
+      c.hands[S]=intent(tagAnchor(()=>L2W(m,nf.clone()),m,nf),()=>o.out.clone().negate(),true);yield wait(GRASP);
       const a=m.position.clone(),b=a.clone().addScaledVector(o.out,d1);yield tween(.4,k=>m.position.lerpVectors(a,b,k));pulled=d1;c.hands[S]=null}}
   G=itemHands(c,item,c.root.rotation.y,o.inset);yield wait(GRASP);
   if(o.out){const rest=Math.max(0,(o.outLen||.3)-pulled),a=m.position.clone(),b=a.clone().addScaledVector(o.out,rest),r0=c.pos.clone(),r1=r0.clone().addScaledVector(V(o.out.x,0,o.out.z).normalize(),o.retreat||0);
@@ -2044,7 +2213,7 @@ function* pickItem(c,item,o={}){
 // the fingertips of one hand while stepping in (never past o.near).
 function* putItem(c,item,parent,local,yaw,o={}){
   yield* settleFacing(c);
-  const m=item.mesh,to=L2W(parent,local.clone()),pq=worldQuat(parent),q0=pq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP,yaw)),q1=pq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP,yaw+PI));
+  const m=item.body,to=L2W(parent,local.clone()),pq=worldQuat(parent),q0=pq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP,yaw)),q1=pq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP,yaw+PI));
   const pickQ=()=>{const f=worldQuat(m);return f.angleTo(q0)<=f.angleTo(q1)?q0:q1};let tq=pickQ();
   if(o.insert){const ins=o.insert,h=V(ins.x,0,ins.z).normalize(),G=item.grip||itemGrips(item,c),pre=to.clone().addScaledVector(ins,-.26),
       mid=to.clone().addScaledVector(ins,-(o.depth!=null?Math.max(.04,o.depth-G.off+.03):.09));
@@ -2056,8 +2225,8 @@ function* putItem(c,item,parent,local,yaw,o={}){
     yield tween(o.dur||.45,k=>{m.position.lerpVectors(f2,pre,k);m.quaternion.slerpQuaternions(fq2,tq,k)});
     const s0=c.pos.clone(),s1=near||s0,sm=s0.clone().lerp(s1,.6);
     yield tween(.45,k=>{m.position.lerpVectors(pre,mid,k);c.pos.lerpVectors(s0,sm,k);c.stride+=.003});
-    const nf=G.near.clone(),fp=()=>L2W(m,nf.clone()).addScaledVector(ins,-.015),S=handFor(c,fp());c.hands[S==='L'?'R':'L']=null;
-    c.hands[S]={get:fp,n:()=>ins.clone(),grip:false};yield wait(.24);
+    const nf=G.near.clone(),fp=tagAnchor(()=>L2W(m,nf.clone()).addScaledVector(ins,-.015),m,nf,ins.clone().multiplyScalar(-.015)),S=handFor(c,fp());c.hands[S==='L'?'R':'L']=null;
+    c.hands[S]=intent(fp,()=>ins.clone(),false);yield wait(.24);
     yield tween(.38,k=>{m.position.lerpVectors(mid,to,k);c.pos.lerpVectors(sm,s1,k);c.stride+=.003});
   }else{free(m);const from=m.position.clone(),fq=m.quaternion.clone();yield tween(o.dur||.55,k=>{m.position.lerpVectors(from,to,k);m.quaternion.slerpQuaternions(fq,tq,k)})}
   parent.attach(m);m.position.copy(local);m.quaternion.copy(W2Lq(parent,tq));item.owner=null;item.grip=null;c.holding=null;c.hands.L=c.hands.R=null;c.pose='idle';yield wait(RELEASE);
@@ -2066,7 +2235,7 @@ function* putItem(c,item,parent,local,yaw,o={}){
 function W2Lq(parent,q){return worldQuat(parent).invert().multiply(q)}
 // Hand-over: the giver offers the item at `point`; the receiver grips the far end; only then does the giver let go.
 function* handover(gv,rc,item,point){
-  yield* settleFacing(gv);yield* settleFacing(rc);free(item.mesh);const m=item.mesh,from=m.position.clone(),fq=m.quaternion.clone(),line=yawTo(gv.pos,rc.pos),qa=new THREE.Quaternion().setFromAxisAngle(UP,line-PI/2),qb=new THREE.Quaternion().setFromAxisAngle(UP,line+PI/2),tq=fq.angleTo(qa)<=fq.angleTo(qb)?qa:qb;
+  yield* settleFacing(gv);yield* settleFacing(rc);free(item.body);const m=item.body,from=m.position.clone(),fq=m.quaternion.clone(),line=yawTo(gv.pos,rc.pos),qa=new THREE.Quaternion().setFromAxisAngle(UP,line-PI/2),qb=new THREE.Quaternion().setFromAxisAngle(UP,line+PI/2),tq=fq.angleTo(qa)<=fq.angleTo(qb)?qa:qb;
   doing(gv,'Offering the item across the threshold');yield tween(.5,k=>{m.position.lerpVectors(from,point,k);m.quaternion.slerpQuaternions(fq,tq,k)});
   itemHands(rc,item,rc.root.rotation.y);rc.pose='carry';doing(rc,'Taking hold of the item');yield wait(GRASP);
   item.owner=rc;rc.holding=item;gv.holding=null;gv.hands.L=gv.hands.R=null;gv.pose='idle';yield wait(RELEASE);
@@ -2075,13 +2244,13 @@ function* handover(gv,rc,item,point){
   rc.carry.attach(m);m.position.set(0,0,0);m.quaternion.identity();Sim.stats.handovers++;
 }
 // Reach one hand to an anchor (lever tip, latch, handle, button) for the duration of an action.
-function reachSpec(obj,normal,grip=true){return{get:()=>L2W(obj,V()),n:normal||null,grip}}
+function reachSpec(obj,normal,grip=true){return intent(tagAnchor(()=>L2W(obj,V()),obj),normal||null,grip)}
 function* reach(c,S,obj,o={}){yield* settleFacing(c);c.hands[S]=reachSpec(obj,o.n?()=>o.n.clone():null,o.grip!==false);c.look=null;yield wait(o.t||GRASP)}
 function* letGo(c,S){c.hands[S]=null;yield wait(RELEASE*.8)}
 // Logic-side reach helpers (no visual state, so replays stay deterministic).
-function crewYaw(c){return c.root.parent===scene?c.root.rotation.y:yawOfObj(c.root)}
+function crewYaw(c){return c.root.parent===SIM.root?c.root.rotation.y:yawOfObj(c.root)}
 // Let the body finish turning toward its target heading before a hand is committed to a target.
-function* settleFacing(c){let n=0;while(c.root.parent===scene&&Math.abs(wrapA(c.root.rotation.y-c.targetYaw))>.03&&n++<120)yield nextTick()}
+function* settleFacing(c){let n=0;while(c.root.parent===SIM.root&&Math.abs(wrapA(c.root.rotation.y-c.targetYaw))>.03&&n++<120)yield nextTick()}
 function handFor(c,p){const w=c.world(),y=crewYaw(c);return (p.x-w.x)*Math.cos(y)-(p.z-w.z)*Math.sin(y)>=0?'L':'R'}
 function reachable(c,S,p,lim=.66){const w=c.world(),y=crewYaw(c),s=S==='L'?1:-1,sx=w.x+Math.cos(y)*.185*s,sz=w.z-Math.sin(y)*.185*s;return Math.hypot(p.x-sx,p.y-(w.y+1.415),p.z-sz)<lim}
 // Swing a hinged part with one hand on its grip; the hand follows while the grip stays within reach, then lets go.
@@ -2099,7 +2268,7 @@ function* board(c,truck,seatX){
 }
 function* alight(c,truck,side){
   c.hands.L=c.hands.R=null;const door=truck.ground(side*1.62,2.82);free(c.root);c.seated=false;truck.aboard.delete(c);const from=c.pos.clone();doing(c,'Leaving the cab');c.pose='walk';
-  c.climbing={phase:0};yield tween(.9,k=>{c.pos.lerpVectors(from,door,k);c.pos.y=lerp(from.y,0,k)+Math.sin(k*PI)*.3;c.stride+=.03;c.climbing.phase+=.016});c.climbing=null;c.root.rotation.set(0,truck.root.rotation.y+(side<0?-PI/2:PI/2),0);c.targetYaw=c.root.rotation.y;c.pose='idle';c.vis.init=false;
+  c.climbing={phase:0};yield tween(.9,k=>{c.pos.lerpVectors(from,door,k);c.pos.y=lerp(from.y,0,k)+Math.sin(k*PI)*.3;c.stride+=.03;c.climbing.phase+=.016});c.climbing=null;c.root.rotation.set(0,truck.root.rotation.y+(side<0?-PI/2:PI/2),0);c.targetYaw=c.root.rotation.y;c.pose='idle';c.gaitEpoch++;
 }
 function* climb(c,truck,up){
   const base=truck.ground(.55,-4.0),top=truck.local(.55,-3.15),rung=truck.local(.55,-3.47);free(c.root);
@@ -2107,9 +2276,9 @@ function* climb(c,truck,up){
   const rails=[truck.local(.33,-3.49),truck.local(.77,-3.49)];
   const hold=()=>{c.hands.L={get:()=>{const r=rails[1].clone();r.y=c.pos.y+1.28+Math.sin(c.climbing.phase*7)*.1;return r},n:()=>V(0,0,1),grip:true};c.hands.R={get:()=>{const r=rails[0].clone();r.y=c.pos.y+1.28-Math.sin(c.climbing.phase*7)*.1;return r},n:()=>V(0,0,1),grip:true}};
   if(up){yield* walk(c,base,{face:0});yield* face(c,0,.2);const a=c.pos.clone();c.climbing={phase:0};hold();
-    yield tween(1.7,k=>{c.pos.set(lerp(a.x,rung.x,k),lerp(0,rung.y,k),lerp(a.z,rung.z-.24,k));c.climbing.phase+=.016});c.climbing=null;c.hands.L=c.hands.R=null;c.vis.init=false;yield* walk(c,top,{speed:.9})}
+    yield tween(1.7,k=>{c.pos.set(lerp(a.x,rung.x,k),lerp(0,rung.y,k),lerp(a.z,rung.z-.24,k));c.climbing.phase+=.016});c.climbing=null;c.hands.L=c.hands.R=null;c.gaitEpoch++;yield* walk(c,top,{speed:.9})}
   else{yield* walk(c,top,{speed:.9});yield* face(c,0,.35);const a=c.pos.clone();c.climbing={phase:0};hold();
-    yield tween(1.7,k=>{c.pos.set(lerp(a.x,base.x,k),lerp(a.y,0,k),lerp(a.z,base.z,k));c.climbing.phase+=.016});c.climbing=null;c.hands.L=c.hands.R=null;c.vis.init=false}
+    yield tween(1.7,k=>{c.pos.set(lerp(a.x,base.x,k),lerp(a.y,0,k),lerp(a.z,base.z,k));c.climbing.phase+=.016});c.climbing=null;c.hands.L=c.hands.R=null;c.gaitEpoch++}
 }
 // Operate equipment: hold the control while the truck/door state converges; show any interlock that holds it.
 function* operate(c,text,cmd,doneFn,inhibitFn,pose='operate',ctrl=null){
@@ -2155,7 +2324,6 @@ const crew=CREW_DEFS.map(d=>new Crew(d));const [DRV,LDR,CAB]=crew;
 const compSlot=cp=>V(UF-.005-.2,cp.yc-ROWH/2+.012,cp.z);
 const IN_COMP=V(-1,0,0),OUT_COMP=V(1,0,0);
 const inShelf=()=>L2W(truck.box,V(1,0,0)).sub(L2W(truck.box,V())).normalize();
-function ledFor(cp){cp.led.material=cp.item?(cp.item.used?ledAmber:ledGreen):ledOff}
 // Galley compartment door: unlatch with the hand on the latch handle, swing 90° with the hand following.
 function* compDoor(c,cp,open){
   if(c)yield* settleFacing(c);
@@ -2173,29 +2341,29 @@ function* compDoor(c,cp,open){
 // Retention lock: the hand on the lever tip turns it 90° about its pivot on the galley frame.
 function* leverAnim(c,bay,lock){
   yield* settleFacing(c);const S=handFor(c,L2W(bay.tip,V()));c.hands[S]=reachSpec(bay.tip,()=>V(-1,0,0),true);yield wait(.38);
-  const a=bay.lever.rotation.x,b=lock?0:PI/2;yield tween(.65,k=>bay.lever.rotation.x=lerp(a,b,k));bay.locked=lock;bay.led.material=lock?ledGreen:ledRed;
+  const a=bay.lever.rotation.x,b=lock?0:PI/2;yield tween(.65,k=>bay.lever.rotation.x=lerp(a,b,k));bay.locked=lock;
   c.hands[S]=null;yield wait(.22);
 }
 // Trolley door (hinged on its side edge, swings ~170° flat against the end): the hand follows while it can.
 function* cartDoorOp(c,cart,open){yield* swingWith(c,cart.doorGrip,open?1.0:.9,v=>cart.door.rotation.y=v,cart.door.rotation.y,open?CART_DOOR_OPEN:0)}
-function* strapOp(c,strap,on){yield* settleFacing(c);const a=strap.userData.anchor,S=handFor(c,L2W(a,V()));c.hands[S]=reachSpec(a,null,true);yield wait(.42);strap.visible=on;yield wait(.3);c.hands[S]=null;yield wait(.2)}
+function* strapOp(c,strap,on){yield* settleFacing(c);const a=strap.userData.anchor,S=handFor(c,L2W(a,V()));c.hands[S]=reachSpec(a,null,true);yield wait(.42);strap.present=on;yield wait(.3);c.hands[S]=null;yield wait(.2)}
 // Rear roller door. Outside: lift the bottom-bar handle, or pull the strap that hangs from the raised bar.
 // Inside: lift the grab handle on the curtain, or pull the strap. The hand lets go once the handle runs out of reach.
 function* shutterOp(c,open,inside){
   yield* settleFacing(c);doing(c,open?'Opening the truck rear door':'Closing the truck rear door');
   const floor=c.world().y;let get;
-  if(open&&!inside)get=()=>truck.shutterPoint(0,-.075);
-  else if(open)get=()=>truck.shutterPoint(.92,.05);
-  else{const bar=truck.barWorldY(),grab=clamp(floor+1.1,bar-truck.strapLen(),bar-.03),off=bar-grab;get=()=>truck.shutterPoint(-off,-.075)}
-  const S=handFor(c,get());c.hands[S]={get,n:null,grip:true};yield wait(.4);truck.shutterTarget=open?1:0;
+  if(open&&!inside)get=truck.shutterAt(0,-.075);
+  else if(open)get=truck.shutterAt(.92,.05);
+  else{const bar=truck.barWorldY(),grab=clamp(floor+1.1,bar-truck.strapLen(),bar-.03),off=bar-grab;get=truck.shutterAt(-off,-.075)}
+  const S=handFor(c,get());c.hands[S]=intent(get,null,true);yield wait(.4);truck.shutterTarget=open?1:0;
   yield until(()=>{const g=get();return !reachable(c,S,g,.57)||g.y<floor+.72||Math.abs(truck.shutterPos-truck.shutterTarget)<1e-4});
   c.hands[S]=null;yield until(()=>Math.abs(truck.shutterPos-truck.shutterTarget)<1e-4);yield wait(.15);
 }
 const tpos=(x,z)=>truck.local(x,z);
-function bridgeClear(){const q=V();for(const c of crew){c.world(q);if(q.y>2.5&&q.z>-3.75&&q.z<-1.85&&Math.abs(q.x-DX)<.7)return false}for(const c of allCarts){c.mesh.getWorldPosition(q);if(q.y>2.5&&q.z>-3.75&&q.z<-1.85&&Math.abs(q.x-DX)<.7)return false}return true}
+function bridgeClear(){const q=V();for(const c of crew){c.world(q);if(q.y>2.5&&q.z>-3.75&&q.z<-1.85&&Math.abs(q.x-DX)<.7)return false}for(const c of allCarts){c.body.getWorldPosition(q);if(q.y>2.5&&q.z>-3.75&&q.z<-1.85&&Math.abs(q.x-DX)<.7)return false}return true}
 const lower=s=>s.toLowerCase();
 const HAND_PT=V((RECV.x+OUTSIDE.x)/2,FL+1.0,(RECV.z+OUTSIDE.z)/2);
-const cartEndZ=cart=>cart.mesh.position.z-cart.L/2;   // trolleys at the prep area stand along z with the door end toward -z
+const cartEndZ=cart=>cart.body.position.z-cart.L/2;   // trolleys at the prep area stand along z with the door end toward -z
 
 // ---------------- Task scripts --------------------------------------------------
 function* tGalley(){
@@ -2209,26 +2377,26 @@ function* tPrep(){
   const L=LDR;narrate('Loader prepares the meal trays and loads them into the fresh carts.',L,'kitchen');
   let openCart=null;
   for(let k=0;k<stacks.length;k++){
-    const s=stacks[k],cart=freshCarts[s.def.cart],cx=cart.mesh.position.x,ez=cartEndZ(cart),sx=s.mesh.position.x,last=k===stacks.length-1||stacks[k+1].def.cart!==s.def.cart;
+    const s=stacks[k],cart=freshCarts[s.def.cart],cx=cart.body.position.x,ez=cartEndZ(cart),sx=s.body.position.x,last=k===stacks.length-1||stacks[k+1].def.cart!==s.def.cart;
     if(openCart!==cart){doing(L,'Opening the door of the '+cart.def.desc);
       yield* walk(L,[V(L.pos.x,KF,-40.45),V(cx+.22,KF,-40.45),V(cx+.22,KF,ez-.40)],{face:0});yield* cartDoorOp(L,cart,true);openCart=cart}
     doing(L,'Collecting '+s.def.label.toLowerCase()+' from the prep counter');
     yield* walk(L,[V(L.pos.x,KF,-40.45),V(sx,KF,-40.45),V(sx,KF,-41.66)],{face:PI});yield wait(.12);
     yield* pickItem(L,s,{out:V(0,1,0),outLen:.06,backoff:.32});
-    narrate(s.def.meals?`Loader loading ${s.def.meals} meal trays into the ${cart.def.desc}.`:'Loader stocking the beverage half-cart with drinks.',L,'kitchen',cart.mesh.position);
+    narrate(s.def.meals?`Loader loading ${s.def.meals} meal trays into the ${cart.def.desc}.`:'Loader stocking the beverage half-cart with drinks.',L,'kitchen',cart.body.position);
     doing(L,s.def.meals?'Loading '+s.def.meals+' meal trays':'Loading drinks');
     yield* walk(L,[V(sx,KF,-40.45),V(cx,KF,-40.45),V(cx,KF,ez-.68)],{face:0});
-    yield* putItem(L,s,cart.mesh,V(-cart.L/2+.21,.62,0),0,{insert:V(0,0,1),depth:.21,near:V(cx,KF,ez-.225)});s.mesh.visible=false;
-    const mine=stacks.filter(q=>q.def.cart===s.def.cart);setTrays(cart,mine.filter(q=>!q.mesh.visible).length/mine.length);
+    yield* putItem(L,s,cart.body,V(-cart.L/2+.21,.62,0),0,{insert:V(0,0,1),depth:.21,near:V(cx,KF,ez-.225)});s.body.present=false;
+    const mine=stacks.filter(q=>q.def.cart===s.def.cart);setTrays(cart,mine.filter(q=>!q.body.present).length/mine.length);
     Sim.stats.mealsPrepared+=s.def.meals;
-    if(last){doing(L,'Closing and sealing the '+cart.def.desc);yield* walk(L,[V(cx-.36,KF,ez-.42)],{face:0});yield* cartDoorOp(L,cart,false);cart.seal.visible=true;openCart=null}
+    if(last){doing(L,'Closing and sealing the '+cart.def.desc);yield* walk(L,[V(cx-.36,KF,ez-.42)],{face:0});yield* cartDoorOp(L,cart,false);cart.sealed=true;openCart=null}
   }
   doing(L,'Meal and beverage carts stocked and sealed');
 }
 function* tSupplies(){
   const D=DRV;narrate('Driver loads the hot-meal oven racks and standard units onto the truck supply shelf.',D,'kitchen');
   for(let k=0;k<freshItems.length;k++){
-    const it=freshItems[k],ip=it.mesh.position.clone(),[lv,sl]=SHELF_FRESH[k],z=SHELF_Z[sl],name=it.def.name;
+    const it=freshItems[k],ip=it.body.position.clone(),[lv,sl]=SHELF_FRESH[k],z=SHELF_Z[sl],name=it.def.name;
     doing(D,'Collecting the '+name+' from the supply rack');
     yield* walk(D,[V(D.pos.x,KF,-40.6),V(ip.x,KF,-40.6),V(ip.x,KF,-41.06)],{face:PI});yield wait(.12);
     yield* pickItem(D,it,{out:V(0,0,1),outLen:.36,retreat:.22,backoff:.3});
@@ -2247,8 +2415,8 @@ function* tSupplies(){
 function* tLoad(){
   const L=LDR;
   for(let i=0;i<4;i++){
-    const c=freshCarts[i],x0=c.mesh.position.x,laneW=-34+LANE_F;
-    narrate(`Loader pushing the ${c.def.desc} into the truck.`,L,'kitchen',c.mesh.position);doing(L,'Moving the '+c.def.desc+' to the truck');
+    const c=freshCarts[i],x0=c.body.position.x,laneW=-34+LANE_F;
+    narrate(`Loader pushing the ${c.def.desc} into the truck.`,L,'kitchen',c.body.position);doing(L,'Moving the '+c.def.desc+' to the truck');
     yield* grip(L,c,{end:-1},[V(L.pos.x,KF,-40.45),V(x0,KF,-40.45)]);
     doing(L,'Releasing the wheel brake');yield* footPedal(L,c,false);
     doing(L,'Moving the '+c.def.desc+' to the truck');
@@ -2258,7 +2426,7 @@ function* tLoad(){
     yield* moveCart(L,c,{end:-1},[tpos(LANE_F,-2.0)]);release(L,'rearDoor');
     yield* moveCart(L,c,{end:-1},[tpos(LANE_F,SZ[i])]);
     doing(L,'Sliding the cart into its truck position');yield* moveCart(L,c,{end:-1},[tpos(COL_F,SZ[i])],{speed:.4});
-    yield* ungrip(L);attachUpright(truck.box,c.mesh);
+    yield* ungrip(L);attachUpright(truck.box,c.body);
     doing(L,'Securing the cart with a restraint strap');yield* walk(L,[tpos(-.32,SZ[i]-.79),tpos(-.32,SZ[i])],{face:-PI/2});yield* strapOp(L,truck.strapsF[i],true);
     Sim.stats.cartsInTruck++;
     yield* walk(L,[tpos(LANE_F,SZ[i]-.3),tpos(LANE_F,-2.8)]);
@@ -2309,13 +2477,13 @@ function* tRaise(){
   narrate('Driver raises the catering body to the door sill at 3.41 m.',DRV,'door');
   attachUpright(truck.box,DRV.root);attachUpright(truck.box,LDR.root);
   yield* operate(DRV,'Raising the body to sill height',()=>truck.targetHeight=FL,()=>truck.aligned&&truck.levelLocked,()=>truck.liftInhibit(),'operate',truck.consoleKnob);
-  free(DRV.root);free(LDR.root);DRV.vis.init=LDR.vis.init=false;doing(LDR,'Standing clear in the rear of the body');
+  free(DRV.root);free(LDR.root);DRV.gaitEpoch++;LDR.gaitEpoch++;doing(LDR,'Standing clear in the rear of the body');
 }
 function* tAccess(){
   const C=CAB,D=DRV;
   narrate('Cabin crew disarms the door slide and opens door 1R.',C,'door',V(DX,FL,-1.6));
   yield* walk(C,[V(DX-.2,FL,-1.36)],{face:PI});
-  doing(C,'Disarming the escape slide');C.pose='operate';const SA=handFor(C,L2W(doorArmAnchor,V()));yield* reach(C,SA,doorArmAnchor,{t:.5});yield wait(.7);World.slideArmed=false;slideLamp.material=ledGreen;yield* letGo(C,SA);
+  doing(C,'Disarming the escape slide');C.pose='operate';const SA=handFor(C,L2W(doorArmAnchor,V()));yield* reach(C,SA,doorArmAnchor,{t:.5});yield wait(.7);World.slideArmed=false;yield* letGo(C,SA);
   yield* walk(C,[V(DX+.12,FL,-1.45)],{face:PI});C.pose='low';const SH=handFor(C,L2W(doorHandleAnchor,V()));yield* reach(C,SH,doorHandleAnchor,{t:.45});
   doing(C,'Opening door 1R');let on=true;
   yield tween(3.2,k=>{World.door=k;setDoor(k);if(on&&(k>.35||!reachable(C,SH,L2W(doorHandleAnchor,V()),.62))){on=false;C.hands[SH]=null;C.pose='idle'}});World.door=1;setDoor(1);C.hands[SH]=null;C.pose='idle';
@@ -2334,7 +2502,7 @@ function* cRemoveSupplies(){
     const cp=comps[it.def.comp],nm=it.def.name;
     narrate(`Cabin crew removing the ${nm} from ${lower(cp.name)}.`,C,'galley',V(COMP_X,FL,cp.z));doing(C,'Opening '+lower(cp.name));
     yield* toComp(C,cp,false);C.pose=cp.row?'reach':'operate';yield* compDoor(C,cp,true);
-    doing(C,'Drawing out the '+nm);yield* pickItem(C,it,{inset:.05,pose:C.pose,out:OUT_COMP,outLen:.34,depth:COMP_DEPTH,retreat:.18,backoff:AISLE_X-(COMP_X+.18)});cp.item=null;ledFor(cp);
+    doing(C,'Drawing out the '+nm);yield* pickItem(C,it,{inset:.05,pose:C.pose,out:OUT_COMP,outLen:.34,depth:COMP_DEPTH,retreat:.18,backoff:AISLE_X-(COMP_X+.18)});cp.item=null;
     doing(C,'Passing the '+nm+' to the driver');yield* toRecv(C);
     ch.giver=C;yield* waitFor(C,()=>ch.ready,'Waiting — driver to reach the door');
     narrate(`Cabin crew handing the ${nm} to the driver; the driver takes hold before she lets go.`,C,'door',HAND_PT);
@@ -2392,7 +2560,7 @@ function* lRemoveCarts(){
     doing(L,'Rolling the return into the truck');yield* moveCart(L,c,{end:-1},[tpos(LANE_R,2.0),tpos(LANE_R,RZ[k])]);release(L,'bridge');
     yield* ungrip(L);doing(L,'Parking the return in the right-hand column');
     yield* grip(L,c,{side:1},[tpos(LANE_R-.5,RZ[k]-.79)]);yield* moveCart(L,c,{side:1},[tpos(COL_R,RZ[k])],{speed:.35});yield* ungrip(L);
-    attachUpright(truck.box,c.mesh);Sim.stats.cartsOut++;doing(L,'Return cart stowed in the truck');
+    attachUpright(truck.box,c.body);Sim.stats.cartsOut++;doing(L,'Return cart stowed in the truck');
   }
 }
 // ---- fresh carts ----
@@ -2400,8 +2568,8 @@ function* lFresh(){
   const L=LDR,fq=Sim.fq;
   for(let i=0;i<4;i++){
     const c=freshCarts[i];
-    narrate(`Loader taking the fresh ${c.def.desc} out of its truck position.`,L,'truckbox',c.mesh.getWorldPosition(V()));
-    doing(L,'Sliding the fresh '+c.def.desc+' into the aisle');free(c.mesh);
+    narrate(`Loader taking the fresh ${c.def.desc} out of its truck position.`,L,'truckbox',c.body.getWorldPosition(V()));
+    doing(L,'Sliding the fresh '+c.def.desc+' into the aisle');free(c.body);
     yield* grip(L,c,{side:-1});yield* moveCart(L,c,{side:-1},[tpos(LANE_F,SZ[i])],{speed:.35});yield* ungrip(L);
     yield* grip(L,c,{end:-1},[tpos(.21,SZ[i]-.79)]);
     doing(L,'Pushing the fresh cart to the front of the body');yield* moveCart(L,c,{end:-1},[tpos(LANE_F,1.75)]);
@@ -2461,7 +2629,7 @@ function* cStoreSupplies(){
     narrate(`Cabin crew storing the ${it.def.name} in ${lower(cp.name)}.`,C,'galley',V(COMP_X,FL,cp.z));doing(C,'Carrying the '+it.def.name+' to '+lower(cp.name));
     yield* toComp(C,cp,true);
     doing(C,'Sliding the '+it.def.name+' into '+lower(cp.name));C.pose=cp.row?'reach':'carry';
-    yield* putItem(C,it,FG,compSlot(cp),0,{insert:IN_COMP,depth:COMP_DEPTH,near:V(COMP_X,FL,cp.z)});cp.item=it;ledFor(cp);
+    yield* putItem(C,it,FG_S,compSlot(cp),0,{insert:IN_COMP,depth:COMP_DEPTH,near:V(COMP_X,FL,cp.z)});cp.item=it;
     C.pose='operate';yield* compDoor(C,cp,false);doing(C,cp.kind==='oven'?'Oven door closed and latched':'Compartment closed and latched');
     Sim.stats.suppliesStored++;if(it.def.meals)Sim.stats.mealsStored+=it.def.meals;
     yield* walk(C,[V(AISLE_X,FL,cp.z)],{keepFace:true});
@@ -2515,7 +2683,7 @@ function* tLower(){
   narrate('Driver lowers the catering body to its stowed height.',D,'door');
   attachUpright(truck.box,D.root);attachUpright(truck.box,L.root);
   yield* operate(D,'Lowering the body',()=>truck.targetHeight=STOWED,()=>Math.abs(truck.height-STOWED)<1e-4,()=>truck.liftInhibit(),'operate',truck.consoleKnob);
-  free(D.root);free(L.root);D.vis.init=L.vis.init=false;
+  free(D.root);free(L.root);D.gaitEpoch++;L.gaitEpoch++;
   yield* walk(L,[tpos(-.10,-3.13)],{face:PI});yield* shutterOp(L,true,true);
   narrate('Crew climbs down to the apron.',L,'truck',truck.ground(.55,-4.0));
   yield* par(
@@ -2560,11 +2728,231 @@ const TASKS=[
   {id:'lower',lead:DRV,title:'Withdraw platform & lower the truck',pre:['checks'],cam:'door',w:6,est:36,run:tLower},
   {id:'depart',lead:DRV,title:'Stow stabilizers & depart',pre:['lower'],cam:'truck',w:6,est:42,run:tDepart}];
 const TASK_BY=Object.fromEntries(TASKS.map(t=>[t.id,t]));
+
+// =============================================================================
+// V7 · STARBOARD D4R REAR CATERING + TERMINAL PASSENGER BOARDING BRIDGE AT D1L
+// The rear operation has its own truck, avatars, inventory and process. It uses
+// the fixed-step coroutine clock, so the two turnaround tasks run concurrently.
+// =============================================================================
+let SCENARIO='front';
+const MODE_END={front:0,rear:0};
+const Rear={door:0,slideArmed:true,complete:false,phase:0,task:'Ready',cartsOut:0,cartsIn:0,meals:0,supplies:0,locked:0,stabilized:false,connected:false};
+const rearTruck=new Truck();
+rearTruck.home={x:DOORX[1],z:-27.0};rearTruck.dock={x:DOORX[1],z:TD.z};rearTruck.reset();
+rearTruck.bridgeInhibit=()=>{if(!rearTruck.stable)return'truck not stable';if(!rearTruck.aligned||!rearTruck.levelLocked)return'platform not at sill';if(Rear.door<.999)return'door D4R closed';return''};
+const REAR_CREW_DEFS=[
+  {...CREW_DEFS[0],id:'aft_driver',role:'Rear driver',tag:'AFT DRIVER',color:'#49c1ff',vest:'#f0802d'},
+  {...CREW_DEFS[1],id:'aft_loader',role:'Rear loader',tag:'AFT LOADER',color:'#d6ff68',vest:'#b6ec25'},
+  {...CREW_DEFS[2],id:'aft_cabin',role:'Rear cabin crew',tag:'AFT CREW',color:'#e9a0f5',suit:'#3c3457',scarf:'#c45278'}
+];
+const rearCrew=REAR_CREW_DEFS.map(d=>new Crew(d));crew.push(...rearCrew);
+const [RDRV,RLDR,RCAB]=rearCrew;
+const REAR_N=7;
+const REAR_BAY_Z=[-.96,-.64,-.32,0,.32,.64,.96];
+const REAR_FRESH_DATA=[
+  {fmt:'KF',desc:'rear economy meal trolley',short:'MEALS Y',meals:24,color:'#37b9ad'},
+  {fmt:'KF',desc:'rear economy meal trolley',short:'MEALS Y',meals:24,color:'#41a8bb'},
+  {fmt:'KD',desc:'rear beverage trolley',short:'DRINKS',meals:0,color:'#5a92d1'},
+  {fmt:'KF',desc:'rear meal trolley',short:'MEALS',meals:24,color:'#cfa646'},
+  {fmt:'KD',desc:'rear snacks trolley',short:'SNACKS',meals:0,color:'#e69556'},
+  {fmt:'KF',desc:'rear economy meal trolley',short:'MEALS Y',meals:24,color:'#30baa4'},
+  {fmt:'KD',desc:'rear waste trolley',short:'WASTE',meals:0,color:'#8694a3'}
+];
+const rearFresh=REAR_FRESH_DATA.map((d,i)=>makeCart({...d,type:i===2?'BV':'MY',name:d.desc,bay:'A'+(i+1)},false));
+const rearUsed=REAR_FRESH_DATA.map((d,i)=>makeCart({...d,type:'WS',name:'return '+d.desc,bay:'AU'+(i+1)},true));
+allCarts.push(...rearFresh,...rearUsed);
+const REAR_STOCK_POS=[[-.68,1.4],[-.68,.43],[-.68,-.54],[-.68,-1.52],[.68,1.4],[.68,.43],[.68,-.54]];
+const REAR_RETURN_POS=[[.68,-1.52],[.68,-.55],[.68,.42],[.68,1.4],[-.68,-1.52],[-.68,-.55],[-.68,.42]];
+const rearGalleyDynamic=new THREE.Group();rearGalleyDynamic.name='D4R dynamic galley';aircraft.add(rearGalleyDynamic);
+const rearGalleyS=View.twin(rearGalleyDynamic,{frame:true});   // sim frame: stowed aft supplies
+const rearLocks=REAR_BAY_Z.map((z,i)=>{
+  const g=new THREE.Group();g.position.set(15.024,FL+1.052,z+.11);rearGalleyDynamic.add(g);
+  rbox(.045,.016,.018,.004,M.steel,0,0,0,g);
+  const arm=new THREE.Group();g.add(arm);
+  rbox(.014,.13,.015,.003,M.red,-.01,-.058,0,arm);
+  rbox(.03,.025,.02,.004,M.yellow,-.008,-.117,0,arm);
+  const light=mesh(sphGeo(.010,12,8),ledGreen,15.00,FL+1.075,z+.10,rearGalleyDynamic);light.castShadow=false;
+  return{arm:View.twin(arm),light,locked:true,z};
+});
+// Extra representative rear-galley equipment detailing (stainless oven faces and safety labels).
+for(let k=0;k<3;k++){
+  const z=-.80+k*.39;
+  rbox(.025,.30,.315,.008,M.steelDark,15.28,FL+1.44,z,rearGalleyDynamic);
+  rbox(.027,.045,.22,.006,M.plastic,15.265,FL+1.57,z,rearGalleyDynamic);
+  rbox(.028,.02,.17,.005,M.steel,15.26,FL+1.32,z,rearGalleyDynamic);
+}
+const rearStock=[
+  {kind:'oven',label:'HOT MEALS',name:'rear oven rack 1',comp:0,meals:12,color:'#e5ac47'},
+  {kind:'oven',label:'HOT MEALS',name:'rear oven rack 2',comp:1,meals:12,color:'#e5ac47'},
+  {kind:'oven',label:'HOT MEALS',name:'rear oven rack 3',comp:2,meals:12,color:'#e5ac47'},
+  {kind:'su',label:'BEVERAGES',name:'rear beverage unit',comp:3,color:'#6aafe6'},
+  {kind:'su',label:'CUTLERY',name:'rear cutlery unit',comp:4,color:'#a47bd9'}
+].map(d=>makeItem(d,false));
+allItems.push(...rearStock);
+const rearDoorLeaf=View.twin(allDoors.find(d=>d.i===1&&d.s<0).g);
+function setRearDoor(k){Rear.door=k;rearDoorLeaf.position.set(Math.max(0,k*3-1)/2*.92,0,-Math.min(1,k*3)*.42)}
+
+// The jet bridge sits on the LEFT side (+Z) at D1L, separate from both starboard catering vehicles.
+function makePassengerBridge(){
+ const g=new THREE.Group();scene.add(g);g.name='D1L · Passenger boarding bridge';
+ const silver=std({color:'#c5d3d9',metalness:.61,roughness:.36}),darkSteel=std({color:'#647781',metalness:.75,roughness:.44});
+ const panes=std({color:'#8db6ce',metalness:.12,roughness:.18,transparent:true,opacity:.20,depthWrite:false,side:THREE.DoubleSide});
+ const darkFloor=std({color:'#515c67',metalness:.08,roughness:.89,map:nonslipMap});
+ const rib=std({color:'#8799a2',metalness:.72,roughness:.40});
+ const canopy=new THREE.Group();canopy.position.set(DOORX[0],0,2.02);g.add(canopy);
+ // Articulated weather hood and flexible accordion bellows from the actual door sill.
+ for(let i=0;i<7;i++){
+   const z=i*.103,w=1.18+i*.028;
+   box(w*2,.06,.034,i%2?darkSteel:rib,0,FL+2.40,z,canopy);
+   for(const x of [-w,w])box(.045,2.48,.035,i%2?darkSteel:rib,x,FL+1.20,z,canopy);
+ }
+ box(2.35,.11,.9,silver,0,FL-.14,.44,canopy);
+ // Mobile glazed tunnel. One continuous incline, telescoping ribs, diagonal braces and handrails.
+ const tunnel=new THREE.Group();tunnel.position.set(DOORX[0],0,2.86);tunnel.rotation.y=-.175;g.add(tunnel);
+ const LEN=13.9;
+ box(2.36,.19,LEN,darkFloor,0,FL-.13,LEN/2,tunnel);
+ box(2.45,.12,LEN,silver,0,FL+2.45,LEN/2,tunnel);
+ for(const x of [-1.16,1.16]){
+   box(.07,.72,LEN,silver,x,FL+.38,LEN/2,tunnel);
+   box(.028,1.57,LEN,panes,x,FL+1.47,LEN/2,tunnel);
+   box(.055,.075,LEN,rib,x,FL+1.13,LEN/2,tunnel);
+   box(.05,.06,LEN,rib,x,FL+2.35,LEN/2,tunnel);
+   for(let z=0;z<=LEN;z+=1.55){box(.06,2.38,.065,rib,x,FL+1.22,z,tunnel);if(z+1.5<LEN)beam([x,FL+.55,z],[x,FL+2.27,z+1.5],.013,darkSteel,tunnel)}
+ }
+ for(let z=0;z<=LEN;z+=3.1){box(2.45,.055,.17,rib,0,FL+2.48,z,tunnel);box(2.40,.035,.12,rib,0,FL-.025,z,tunnel)}
+ // Telescopic overlap bands make this read as an articulated airport jet bridge.
+ for(const z of [4.15,8.70,12.8]){
+   box(2.51,.115,.24,silver,0,FL+2.43,z,tunnel);
+   for(const x of [-1.205,1.205])box(.115,2.55,.24,silver,x,FL+1.22,z,tunnel);
+ }
+ // Hydraulic support column and twin steerable wheel assemblies under the terminal end.
+ cylinder(.24,.32,2.65,darkSteel,0,FL-1.5,LEN-1.8,tunnel,20);
+ for(const x of [-.7,.7]){
+   const w=cylinder(.35,.35,.19,M.rubber,x,.4,LEN-1.70,tunnel,22);w.rotation.z=PI/2;
+   const hub=cylinder(.20,.20,.2,M.alu,x,.4,LEN-1.70,tunnel,20);hub.rotation.z=PI/2;
+ }
+ box(2.4,.22,1.45,navy,0,1.00,LEN-1.70,tunnel);
+ // Terminal stairs with landings and handrails (outside the enclosed walkway).
+ const stair=new THREE.Group();stair.position.set(DOORX[0]-4.35,0,16.55);g.add(stair);
+ for(let i=0;i<16;i++){const y=.21+i*(FL-.21)/15,z=1.8-i*.31;box(1.03,.055,.28,M.tread,0,y,z,stair)}
+ for(const x of [-.54,.54]){beam([x,.32,1.84],[x,FL+1.0,-2.74],.025,silver,stair);for(let i=0;i<5;i++){const y=.30+i*(FL-.3)/4,z=1.8-i*1.14;beam([x,y,z],[x,y+1,z-.12],.013,rib,stair)}}
+ // Airside column at tunnel origin, kept clear of the passenger doors and nose.
+ cylinder(.20,.22,2.95,darkSteel,-19.28,1.50,14.1,g,20);
+ label('PASSENGER BOARDING BRIDGE  ·  D1L',3.8,.24,0,FL+2.30,10.0,0,tunnel,'#d7e1e4','#284e5c');
+ return g;
+}
+const passengerBridge=makePassengerBridge();
+const passengerDoor=allDoors.find(d=>d.i===0&&d.s>0).g;
+// At parked aircraft: door 1L opened and bridged; starboard-side catering access remains independent.
+passengerDoor.position.set(-.87,0,.38);
+
+function resetRear(){
+ Object.assign(Rear,{door:0,slideArmed:true,complete:false,phase:0,task:'Ready for D4R service',cartsOut:0,cartsIn:0,meals:0,supplies:0,locked:0,stabilized:false,connected:false});
+ rearTruck.reset();setRearDoor(0);
+ for(let i=0;i<REAR_N;i++){
+   const z=REAR_BAY_Z[i],u=rearUsed[i],f=rearFresh[i],m=rearLocks[i],P=REAR_STOCK_POS[i];
+   free(u.body);u.body.position.set(15.88-u.L/2,FL,z);u.body.rotation.set(0,0,0);u.brake=true;u.owner=null;u.door.rotation.y=0;setTrays(u,.6);setBrakePedals(u);
+   attachUpright(rearTruck.box,f.body);f.body.position.set(P[0],0,P[1]);f.body.rotation.set(0,-PI/2,0);f.brake=true;f.owner=null;f.door.rotation.y=0;setTrays(f,1);setBrakePedals(f);
+   m.arm.rotation.x=0;m.locked=true;
+ }
+ for(let i=0;i<rearStock.length;i++){
+   const it=rearStock[i];attachUpright(rearTruck.box,it.body);
+   it.body.position.set(-.10,.98+(i%2)*.29,-1.32+i*.62);it.body.rotation.set(0,0,0);it.body.present=true;it.owner=null;
+ }
+ rearCrew.forEach(c=>{c.reset();c.root.present=SCENARIO==='rear'||SCENARIO==='both'});
+ RDRV.pos.set(rearTruck.home.x-1.5,0,rearTruck.home.z+2.8);RDRV.root.rotation.y=RDRV.targetYaw=0;
+ RLDR.pos.set(rearTruck.home.x,0,rearTruck.home.z-3.7);RLDR.root.rotation.y=RLDR.targetYaw=0;
+ RCAB.pos.set(13.65,FL,.16);RCAB.root.rotation.y=RCAB.targetYaw=PI/2;
+ rearTruck.root.present=SCENARIO==='rear'||SCENARIO==='both';
+ rearFresh.forEach(c=>c.body.present=rearTruck.root.present);
+ rearUsed.forEach(c=>c.body.present=true); // keep the aft galley furnished during front-only and free-explore modes
+ rearStock.forEach(i=>i.body.present=rearTruck.root.present);
+}
+function rearPhase(n,text){Rear.phase=n;Rear.task=text;if(SCENARIO==='rear')narrate(text,RCAB,n<3?'rearTruck':n<7?'rearDoor':'rearGalley');uiDirty=true}
+function* rearSequence(){
+ const T=rearTruck,X=DOORX[1],RL=RLDR,RC=RCAB,RD=RDRV;
+ rearPhase(1,'Driving the aft catering truck to D4R');
+ T.shutterTarget=0;yield wait(2.1);
+ T.brake=false;const z0=T.root.position.z;
+ yield tween(8.2,k=>{T.setPose(X,lerp(z0,T.dock.z,k),0);T.spin(.047);RD.pos.set(X-1.5,0,lerp(z0,T.dock.z,k)+2.6);RL.pos.set(X+.7,0,lerp(z0,T.dock.z,k)-3.9)});
+ T.setPose(X,T.dock.z,0);T.brake=true;yield wait(.9);
+ rearPhase(2,'Parking brake set · extending stabilizers');
+ T.outTarget=1;yield until(()=>T.footContact);Rear.stabilized=true;yield wait(.5);
+ rearPhase(3,'Raising the aft catering platform to D4R');
+ T.targetHeight=FL;yield until(()=>T.aligned&&T.levelLocked);
+ rearPhase(4,'Disarming and opening the aft service door');
+ yield tween(2.5,k=>setRearDoor(k));Rear.slideArmed=false;yield wait(.5);
+ T.bridgeTarget=T.requiredBridge;yield until(()=>T.contact);Rear.connected=true;
+ // Worker positions now follow the raised deck — truck and galley personnel operate separately.
+ RL.pos.copy(T.local(-.15,2.0));RD.pos.copy(T.local(-.76,1.6));
+ RC.pos.set(13.65,FL,-.25);rearPhase(5,'Exchanging the seven aft galley catering carts');
+ for(let i=0;i<REAR_N;i++){
+   const z=REAR_BAY_Z[i],used=rearUsed[i],fresh=rearFresh[i],lk=rearLocks[i],bayX=15.88-fresh.L/2;
+   Rear.task=`Bay ${i+1}/7 · returning trolley through D4R`;
+   doing(RC,'Releasing aft bay '+(i+1));yield* walk(RC,V(14.74,FL,z),{face:PI/2});
+   yield tween(.40,k=>lk.arm.rotation.x=k*PI/2);lk.locked=false;
+   doing(RC,'Pulling the returning catering trolley');
+   yield* grip(RC,used,{end:-1});used.brake=false;setBrakePedals(used);
+   yield* moveCart(RC,used,{end:-1},[V(14.55,FL,z),V(X,FL,-1.62)],{speed:.75});
+   yield* ungrip(RC);yield* walk(RC,V(13.70,FL,-.65));
+   doing(RL,'Removing the return cart from the D4R bridge');
+   yield* grip(RL,used,{end:-1});
+   yield* moveCart(RL,used,{end:-1},[V(X,FL,-2.70),T.local(0,2.65),T.local(.55,1.70)],{speed:.9});
+   yield* ungrip(RL);attachUpright(T.box,used.body);
+   const st=REAR_RETURN_POS[i];used.body.position.set(st[0],0,st[1]);used.body.rotation.y=-PI/2;used.brake=true;setBrakePedals(used);
+   Rear.cartsOut++;Rear.task=`Bay ${i+1}/7 · loading fresh trolley`;
+   doing(RL,'Delivering fresh trolley from the aft truck');
+   free(fresh.body);yield* grip(RL,fresh,{end:1});fresh.brake=false;setBrakePedals(fresh);
+   yield* moveCart(RL,fresh,{end:1},[T.local(.20,1.95),T.local(0,2.7),V(X,FL,-2.50),V(X,FL,-1.69)],{speed:.90});
+   yield* ungrip(RL);yield* walk(RL,T.local(.15,2.15));
+   doing(RC,'Positioning the fresh trolley in aft bay '+(i+1));
+   yield* grip(RC,fresh,{end:-1});
+   yield* moveCart(RC,fresh,{end:-1},[V(14.55,FL,z),V(bayX,FL,z)],{speed:.72});
+   yield* ungrip(RC);fresh.brake=true;setBrakePedals(fresh);
+   Rear.cartsIn++;Rear.meals+=fresh.def.meals;
+   doing(RC,'Engaging aft galley cart retention lock');
+   yield* walk(RC,V(14.75,FL,z),{face:PI/2});
+   yield tween(.48,k=>lk.arm.rotation.x=lerp(PI/2,0,k));lk.locked=true;Rear.locked++;
+   if(SCENARIO==='rear')narrate(`D4R: aft galley bay ${i+1} secured, ${Rear.cartsIn}/7 fresh carts installed.`,RC,'rearGalley',V(15.2,FL,z));
+ }
+ rearPhase(6,'Stowing fresh oven racks, drinks and dry supplies');
+ for(let i=0;i<rearStock.length;i++){
+   const it=rearStock[i];Rear.task='Aft galley · '+it.def.name;
+   doing(RL,'Bringing '+it.def.name+' through D4R');
+   yield* walk(RL,T.local(.2,-1.3+i*.62));
+   yield* pickItem(RL,it,{backoff:.1});
+   yield* walk(RL,[T.local(.25,1.8),T.local(0,2.7),V(X,FL,-2.25)]);
+   yield* putItem(RL,it,SIM.root,V(X,FL+.90,-1.47),0);
+   yield* walk(RL,T.local(.2,1.95));
+   doing(RC,'Storing '+it.def.name+' in the aft galley');
+   yield* walk(RC,V(14.65,FL,-1.15));yield* pickItem(RC,it);
+   yield* walk(RC,V(14.76,FL,clamp(-.92+i*.37,-1.05,.65)));
+   yield* putItem(RC,it,rearGalleyS,V(15.34,FL+1.40,-.80+i*.36),PI/2);
+   Rear.supplies++;Rear.meals+=it.def.meals||0;
+ }
+ rearPhase(7,'Final verification of rear galley restraints and supplies');
+ for(let i=0;i<REAR_N;i++){
+   doing(RC,'Inspecting aft trolley restraint '+(i+1));yield* walk(RC,V(14.75,FL,REAR_BAY_Z[i]));RC.pose='check';yield wait(.32);RC.pose='idle';
+ }
+ yield* walk(RC,V(13.65,FL,-.28));
+ rearPhase(8,'Withdrawing the D4R platform and closing the door');
+ T.bridgeTarget=0;yield until(()=>T.bridgeLength<.001);Rear.connected=false;
+ yield tween(2.5,k=>setRearDoor(1-k));
+ T.targetHeight=STOWED;yield until(()=>Math.abs(T.height-STOWED)<.002);
+ T.outTarget=0;yield until(()=>T.outrigger<.001);Rear.stabilized=false;
+ rearPhase(9,'Aft catering truck departing · galley secure');
+ T.brake=false;
+ yield tween(6.5,k=>{T.setPose(X,lerp(T.dock.z,-19,k),0);T.spin(.065)});
+ T.brake=true;Rear.complete=true;Rear.task='Rear galley replenished and secured';
+ doing(RC,'Rear galley ready for boarding');doing(RL,'D4R turnaround completed');doing(RD,'Aft catering truck parked');
+ if(SCENARIO==='rear'){Sim.complete=true;Sim.endStep=Sim.step}
+}
+
 function taskFrac(T){if(T.state==='done')return 1;if(T.state!=='active')return 0;if(T.frac)return clamp(T.frac(),0,.98);return clamp((Sim.t-T.t0)/(T.est||20),0,.95)}
 function* director(){
   for(;;){
     for(const T of TASKS)if(T.state==='pending'&&T.pre.every(id=>TASK_BY[id].state==='done')){T.state='active';T.t0=Sim.t;spawn((function*(){yield* T.run();T.state='done';T.t1=Sim.t})())}
-    if(TASKS.every(T=>T.state==='done')){Sim.complete=true;Sim.endStep=Sim.step;return}
+    if(TASKS.every(T=>T.state==='done')){if(SCENARIO==='both'&&!Rear.complete){yield nextTick();continue}Sim.complete=true;Sim.endStep=Sim.step;return}
     yield nextTick();
   }
 }
@@ -2574,18 +2962,18 @@ function resetWorld(){
   Object.assign(Sim,{procs:[],step:0,t:0,complete:false,focus:{},ch:null,rq:null,fq:null});Sim.locks.clear();
   Sim.stats={mealsPrepared:0,suppliesLoaded:0,cartsInTruck:0,cartsOut:0,cartsIn:0,mealsStored:0,suppliesStored:0,usedRemoved:0,restraints:0,holds:0,handovers:0};
   TASKS.forEach(T=>{T.state='pending';T.t0=T.t1=null});
-  truck.reset();World.door=0;World.slideArmed=true;setDoor(0);slideLamp.material=ledRed;
+  truck.reset();World.door=0;World.slideArmed=true;setDoor(0);
   comps.forEach(cp=>{cp.hinge.rotation.y=0;cp.latch.rotation.x=0;cp.item=null;cp.open=false});
-  usedItems.forEach(it=>{const cp=comps[it.def.comp];FG.add(it.mesh);it.mesh.position.copy(compSlot(cp));it.mesh.quaternion.identity();it.mesh.rotation.set(0,PI,0);it.mesh.visible=true;it.owner=null;it.grip=null;cp.item=it});comps.forEach(ledFor);
-  bays.forEach((bay,b)=>{bay.locked=true;bay.lever.rotation.x=0;bay.led.material=ledGreen;const c=usedCarts[b];scene.add(c.mesh);c.mesh.position.set(GF-c.L/2,FL,bay.z);c.mesh.rotation.set(0,0,0);c.door.rotation.y=0;c.brake=true;c.owner=null;setCartBrakeVisual(c);setTrays(c,.6);c.seal.visible=false;bay.cart=c});
-  freshCarts.forEach((c,i)=>{scene.add(c.mesh);c.mesh.position.set(STAGE_X[i],KF,STAGE_Z);c.mesh.rotation.set(0,-PI/2,0);c.door.rotation.y=0;c.brake=true;c.owner=null;setCartBrakeVisual(c);setTrays(c,0);c.seal.visible=false});
-  freshItems.forEach((it,k)=>{scene.add(it.mesh);it.mesh.position.set([-30.66,-30.30,-29.94][k%3],KF+(k<3?.6:1.0)+.0005,RACK_Z);it.mesh.quaternion.identity();it.mesh.rotation.set(0,PI/2,0);it.mesh.visible=true;it.owner=null;it.grip=null});
-  stacks.forEach((s,k)=>{scene.add(s.mesh);s.mesh.position.set(-39.2+.6*k,2.30,STACK_Z);s.mesh.quaternion.identity();s.mesh.rotation.set(0,PI/2,0);s.mesh.visible=true;s.owner=null;s.grip=null});
+  usedItems.forEach(it=>{const cp=comps[it.def.comp];FG_S.add(it.body);it.body.position.copy(compSlot(cp));it.body.quaternion.identity();it.body.rotation.set(0,PI,0);it.body.present=true;it.owner=null;it.grip=null;cp.item=it});
+  bays.forEach((bay,b)=>{bay.locked=true;bay.lever.rotation.x=0;const c=usedCarts[b];SIM.root.add(c.body);c.body.position.set(GF-c.L/2,FL,bay.z);c.body.rotation.set(0,0,0);c.door.rotation.y=0;c.brake=true;c.owner=null;setBrakePedals(c);setTrays(c,.6);c.sealed=false;bay.cart=c});
+  freshCarts.forEach((c,i)=>{SIM.root.add(c.body);c.body.position.set(STAGE_X[i],KF,STAGE_Z);c.body.rotation.set(0,-PI/2,0);c.door.rotation.y=0;c.brake=true;c.owner=null;setBrakePedals(c);setTrays(c,0);c.sealed=false});
+  freshItems.forEach((it,k)=>{SIM.root.add(it.body);it.body.position.set([-30.66,-30.30,-29.94][k%3],KF+(k<3?.6:1.0)+.0005,RACK_Z);it.body.quaternion.identity();it.body.rotation.set(0,PI/2,0);it.body.present=true;it.owner=null;it.grip=null});
+  stacks.forEach((s,k)=>{SIM.root.add(s.body);s.body.position.set(-39.2+.6*k,2.30,STACK_Z);s.body.quaternion.identity();s.body.rotation.set(0,PI/2,0);s.body.present=true;s.owner=null;s.grip=null});
   for(const c of crew)c.reset();
   DRV.pos.set(-30.3,KF,-38.4);DRV.root.rotation.y=DRV.targetYaw=PI;
   LDR.pos.set(-38.6,KF,-40.45);LDR.root.rotation.y=LDR.targetYaw=PI;
   CAB.pos.copy(IDLE_C);CAB.root.rotation.y=CAB.targetYaw=-PI/2;
-  truck.updateVisuals();needShadow=true;
+  resetRear();View.noInterp();needShadow=true;visualDirty=true;
 }
 
 
@@ -2599,13 +2987,17 @@ function insideFuselage(p){return p.x>-19&&p.x<16&&Math.abs(p.z)<1.85&&p.y>3.0}
 function inTruckBody(p){const l=W2L(truck.box,p.clone());return Math.abs(l.x)<1.3&&l.z>-3.5&&l.z<4.2&&l.y>-.3&&l.y<2.4}
 function presetFor(key){
   switch(key){
+    case'rearTruck':return{t:rearTruck.vroot.position.clone().add(V(0,2.1,0)),r:15,az:2.7,el:.43,cut:false,xray:true,follow:'rearTruck'};
+    case'rearDoor':return{t:V(DOORX[1],FL+.5,-2.4),r:10.5,az:2.5,el:.4,cut:false,xray:true};
+    case'rearGalley':return{t:V(15.0,FL+.9,-.1),r:5.4,az:-1.30,el:.72,cut:true,xray:true};
+    case'jetbridge':return{t:V(-18.4,4.3,8),r:23,az:-1.45,el:.29,cut:false,xray:false};
     case'kitchen':return{t:V(-35.6,2.0,-38.6),r:17,az:1.2,el:.55,cut:false,xray:true};
     case'exterior':return{t:V(-17,0,-15),r:62,az:3.02,el:.55,cut:false,xray:false};
-    case'truck':return{t:truck.root.position.clone().add(V(0,2.4,0)),r:15,az:wrapA(truck.root.rotation.y+PI+.62),el:.36,cut:false,xray:true,follow:'truck'};
+    case'truck':return{t:truck.vroot.position.clone().add(V(0,2.4,0)),r:15,az:wrapA(truck.vroot.rotation.y+PI+.62),el:.36,cut:false,xray:true,follow:'truck'};
     case'door':return{t:V(DX,3.9,-2.9),r:9.5,az:2.42,el:.3,cut:false,xray:true};
     case'galley':return{t:V(-17.6,FL+.55,-1.0),r:5.4,az:1.25,el:.9,cut:true,xray:true};
     case'truckbox':return{t:truck.local(0,.6,1.0),r:7.4,az:1.95,el:.8,cut:true,xray:true};
-    case'follow':{const p=crew[CAM.follow].world().add(V(0,1.0,0));return{t:p,r:4.4,az:CAM.az,el:.5,follow:'crew'}}
+    case'follow':{const p=crew[CAM.follow].viewWorld().add(V(0,1.0,0));return{t:p,r:4.4,az:CAM.az,el:.5,follow:'crew'}}
   }
   return presetFor('exterior');
 }
@@ -2619,25 +3011,75 @@ function setMode(mode,followIdx){
   if(mode==='follow'){if(followIdx!==undefined)CAM.follow=followIdx;else if(CAM.mode==='follow')CAM.follow=(CAM.follow+1)%crew.length}
   CAM.mode=mode;setShot(mode==='auto'?autoKey():mode);uiDirty=true;
 }
-function autoKey(){if(!Sim.running||Sim.complete)return'exterior';const T=currentTask();return Sim.focus.cam||(T&&T.cam)||'exterior'}
+function autoKey(){if(!Sim.running||Sim.complete)return'exterior';if(SCENARIO==='rear')return Rear.phase<=2?'rearTruck':Rear.phase===3||Rear.phase===4?'rearDoor':Rear.phase>=5&&Rear.phase<=7?'rearGalley':'rearDoor';const T=currentTask();return Sim.focus.cam||(T&&T.cam)||'exterior'}
+// -----------------------------------------------------------------------------
+// MANUAL CUTAWAY (V8 step 2) — one user-controlled section plane, render layer only.
+// The plane is defined in aircraft coordinates (x nose → tail, y up, z port; −z starboard) and converted to
+// world space every frame from aircraft.matrixWorld, so it stays fixed to the airframe while the camera orbits.
+// Only meshes under the aircraft group are clipped, through aircraft-scoped clones of their materials; anything
+// the simulation moves as a present entity (crew, carts, catering items, stacks, trucks, straps) is excluded, as
+// are the trucks, apron and boarding bridge, which live outside the aircraft group. Nothing here writes
+// simulation state, so playback, seeking, collision and interlocks are unaffected.
+// -----------------------------------------------------------------------------
+const MCUT=(()=>{
+  const AX={
+    x:{name:'X · nose to tail',min:-22.3,max:22.3,def:-14.0,n:[1,0,0],
+       where:v=>v<-18.62?'flight deck':v<-16.2?'forward galley':v<-5.47?'forward cabin':v<12.85?'main cabin':v<15.0?'aft lavatories':v<16.0?'aft galley':'tail cone'},
+    y:{name:'Y · belly to roof',min:0,max:12.5,def:+(FL+1.15).toFixed(2),n:[0,-1,0],
+       where:v=>v<FL?'below the cabin floor':v<FL+1.1?'seat height':v<FL+2.2?'overhead bins':v<6.0?'crown':'fin'},
+    z:{name:'Z · starboard to port',min:-2.4,max:2.4,def:0,n:[0,0,1],
+       where:v=>Math.abs(v)<.12?'centreline':v<0?'starboard side':'port side'}};
+  const S={axis:null,pos:{x:AX.x.def,y:AX.y.def,z:AX.z.def},flip:false,applied:false};
+  const local=new THREE.Plane(),PLANE=new THREE.Plane(),list=[],cloneOf=new WeakMap(),origOf=new WeakMap();
+  // Aircraft-scoped clipping clone of a material (cached, so each source material is cloned once).
+  function clip(m){if(!m||origOf.has(m))return m;let c=cloneOf.get(m);
+    if(!c){c=m.clone();c.clippingPlanes=[PLANE];c.clipShadows=true;c.name=(m.name||'')+'·aircraftCut';cloneOf.set(m,c);origOf.set(c,m)}return c}
+  const unclip=m=>origOf.get(m)||m;
+  const swap=(o,f)=>{const m=o.material;if(Array.isArray(m)){const n=m.map(f);if(n.some((x,i)=>x!==m[i]))o.material=n}else{const n=f(m);if(n!==m)o.material=n}};
+  // Scope: everything under the aircraft group except subtrees owned by simulated, present entities.
+  function collect(){
+    const ex=new Set();for(const L of View.links)if(L.present){const v=View.viewOf(L.s);if(v)ex.add(v)}
+    list.length=0;const walk=o=>{if(ex.has(o))return;if((o.isMesh||o.isLine||o.isPoints)&&o.material)list.push(o);for(const c of o.children)walk(c)};walk(aircraft)}
+  function updatePlane(){
+    const A=AX[S.axis],sg=S.flip?-1:1,v=S.pos[S.axis];
+    local.normal.set(A.n[0]*sg,A.n[1]*sg,A.n[2]*sg);local.constant=-local.normal.dot(_mcP.set(S.axis==='x'?v:0,S.axis==='y'?v:0,S.axis==='z'?v:0));
+    aircraft.updateWorldMatrix(true,false);PLANE.copy(local).applyMatrix4(aircraft.matrixWorld)}
+  const _mcP=new THREE.Vector3();
+  let sig='';
+  // Called from updateCamera() every frame: on=false suspends (explore) or removes the section.
+  function apply(on){
+    on=!!(on&&S.axis);
+    if(on){
+      if(!S.applied){collect();S.applied=true;needShadow=true}
+      for(const o of list)swap(o,clip);                 // re-apply after view-only material swaps (status LEDs)
+      updatePlane();const k=S.axis+S.pos[S.axis]+S.flip;if(k!==sig){sig=k;needShadow=true}
+    }else if(S.applied){for(const o of list)swap(o,unclip);S.applied=false;sig='';needShadow=true}
+  }
+  return{AX,S,apply,get on(){return!!S.axis},get applied(){return S.applied},plane:PLANE,list,
+    setAxis(a){S.axis=a&&AX[a]?a:null;uiDirty=true},
+    setPos(v){if(!S.axis)return;const A=AX[S.axis];S.pos[S.axis]=clamp(+v,A.min,A.max);uiDirty=true},
+    flip(){if(S.axis){S.flip=!S.flip;uiDirty=true}},
+    reset(){S.axis=null;S.flip=false;for(const k in AX)S.pos[k]=AX[k].def;uiDirty=true}};
+})();
 function applyXray(on){if(xrayActive===on)return;xrayActive=on;tShell.transparent=on;tShell.opacity=on?.16:1;tShell.depthWrite=!on;tShell.needsUpdate=true;for(const l of truck.logos){l.material.opacity=on?.25:1}}
 function updateCamera(dt){
-  if(CAM.mode==='explore'){Explore.update(dt);setCutaway(false);applyXray(false)}else{
+  if(CAM.mode==='explore'){Explore.update(dt);setCutaway(false);applyXray(false);MCUT.apply(false)}else{
   if(CAM.mode==='auto'&&!CAM.user){const k=autoKey(),now=performance.now()/1000;if(k!==CAM.key&&(now-CAM.lastSwitch>3.2||!Sim.running))setShot(k)}
   const key=CAM.key;
-  if(key==='truck'){const p=presetFor('truck');CAM.goal.t.copy(p.t);if(!CAM.user)CAM.goal.az=p.az}
+  if(key==='truck'||key==='rearTruck'){const p=presetFor(key);CAM.goal.t.copy(p.t);if(!CAM.user)CAM.goal.az=p.az}
   else if(key==='truckbox'&&!CAM.user)CAM.goal.t.copy(presetFor('truckbox').t);
-  else if(key==='follow'){const c=crew[CAM.follow],p=c.world();CAM.goal.t.copy(p).add(V(0,c.seated?.6:1.0,0));CAM.cut=insideFuselage(p);CAM.xray=inTruckBody(p)||CAM.cut}
+  else if(key==='follow'){const c=crew[CAM.follow],p=c.viewWorld();CAM.goal.t.copy(p).add(V(0,c.seated?.6:1.0,0));CAM.cut=insideFuselage(p);CAM.xray=inTruckBody(p)||CAM.cut}
   const k=1-Math.exp(-3.2*dt),kt=1-Math.exp(-(key==='truck'||key==='follow'?6:3.2)*dt);
   CAM.t.lerp(CAM.goal.t,kt);CAM.r+=(CAM.goal.r-CAM.r)*k;CAM.el+=(CAM.goal.el-CAM.el)*k;CAM.az+=wrapA(CAM.goal.az-CAM.az)*k;
   const fit=key==='follow'?Math.min(1.6,Math.max(1,Math.pow(1.1/camera.aspect,.45))):Math.min(2.1,Math.max(1,Math.pow(1.25/camera.aspect,.6))),R=CAM.r*fit,ce=Math.cos(CAM.el);
   camera.position.set(CAM.t.x+R*ce*Math.sin(CAM.az),CAM.t.y+R*Math.sin(CAM.el),CAM.t.z+R*ce*Math.cos(CAM.az));
   if(camera.position.y<.4)camera.position.y=.4;camera.lookAt(CAM.t);
-  setCutaway(CAM.cut);applyXray(CAM.xray);}
+  // The manual section plane, while set, takes precedence over the preset's automatic galley cutaway.
+  setCutaway(CAM.cut&&!MCUT.on);applyXray(CAM.xray);MCUT.apply(MCUT.on);}
   // Labels: occluded by opaque aircraft surfaces in normal views, intentionally visible through cutaways.
   // Inside the aircraft the label is kept inside the skin, so the fuselage occludes it in exterior views.
-  for(const c of crew){c.tag.material.depthTest=!cutActive;const p=c.world(_v3),inside=insideFuselage(p),ly=inside?1.92:2.02;
-    if(inside&&!c.seated){const wy=p.y+ly,lim=Math.max(0,skinHW(p.x,wy,.22));if(Math.abs(p.z)>lim){_v4.set(p.x,wy,Math.sign(p.z)*lim);c.root.updateWorldMatrix(true,false);c.root.worldToLocal(_v4);c.tag.position.copy(_v4);continue}}
+  for(const c of crew){c.tag.material.depthTest=!(cutActive||MCUT.applied);const p=c.viewWorld(_v3),inside=insideFuselage(p),ly=inside?1.92:2.02;
+    if(inside&&!c.seated){const wy=p.y+ly,lim=Math.max(0,skinHW(p.x,wy,.22));if(Math.abs(p.z)>lim){_v4.set(p.x,wy,Math.sign(p.z)*lim);c.view.updateWorldMatrix(true,false);c.view.worldToLocal(_v4);c.tag.position.copy(_v4);continue}}
     c.tag.position.set(0,ly,0)}
 }
 // Pointer / touch / wheel navigation.
@@ -2649,7 +3091,7 @@ function updateCamera(dt){
   el.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p||CAM.mode==='explore')return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
     if(ptrs.size===1){CAM.user=true;if(btn===2||btn===1||NAV.tool==='pan'||e.shiftKey)pan(dx,dy);else{CAM.goal.az-=dx*.006;CAM.goal.el=clamp(CAM.goal.el+dy*.005,-.05,1.45)}}
     else if(ptrs.size===2){CAM.user=true;const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(pinch0>0){CAM.goal.r=clamp(CAM.goal.r*pinch0/d,1.6,120);pinch0=d}if(mid0){pan(m.x-mid0.x,m.y-mid0.y);mid0=m}}});
-  el.addEventListener('dblclick',e=>{if(CAM.mode==='explore')return;const rc=new THREE.Raycaster();camera.updateMatrixWorld();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const h=rc.intersectObjects([aircraft,truck.root,...crew.map(c=>c.root)],true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});if(h){CAM.user=true;CAM.goal.t.copy(h.point);CAM.goal.r=Math.max(2.2,Math.min(CAM.goal.r*.62,12))}});
+  el.addEventListener('dblclick',e=>{if(CAM.mode==='explore')return;const rc=new THREE.Raycaster();camera.updateMatrixWorld();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const h=rc.intersectObjects([aircraft,truck.vroot,rearTruck.vroot,...crew.map(c=>c.view)],true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});if(h){CAM.user=true;CAM.goal.t.copy(h.point);CAM.goal.r=Math.max(2.2,Math.min(CAM.goal.r*.62,12))}});
   const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){pinch0=0;mid0=null}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   el.addEventListener('wheel',e=>{e.preventDefault();if(CAM.mode==='explore')return;CAM.user=true;CAM.goal.r=clamp(CAM.goal.r*Math.exp(e.deltaY*.0011),1.6,120)},{passive:false});
@@ -2665,13 +3107,21 @@ let cleanView=false;
 function updateFx(){
   const t=performance.now()/1000,act=Sim.running&&!Sim.complete?Sim.focus.crew:null;
   const camIn=insideFuselage(camera.position);
-  for(const c of crew){const a=c===act;c.ring.visible=!c.seated&&!cleanView&&CAM.mode!=='explore';c.tag.visible=!cleanView&&!(insideFuselage(c.world(_v3))&&!cutActive&&!camIn);c.ringM.opacity=a?.55+.3*Math.sin(t*5):.22;c.ring.scale.setScalar(a?1.1+.05*Math.sin(t*5):1);c.tag.scale.set(a?.12:.1,a?.03:.025,1);c.tag.material.opacity=a||!act?1:.78}
+  for(const c of crew){const a=c===act;c.ring.visible=!c.seated&&!cleanView&&CAM.mode!=='explore';c.tag.visible=!cleanView&&!(insideFuselage(c.viewWorld(_v3))&&!cutActive&&!MCUT.applied&&!camIn);c.ringM.opacity=a?.55+.3*Math.sin(t*5):.22;c.ring.scale.setScalar(a?1.1+.05*Math.sin(t*5):1);c.tag.scale.set(a?.12:.1,a?.03:.025,1);c.tag.material.opacity=a||!act?1:.78}
   const at=Sim.focus.at;focusRing.g.visible=!!(at&&Sim.running&&!Sim.complete&&!cleanView&&CAM.mode!=='explore');if(at){focusRing.g.position.set(at.x,at.y+.03,at.z);const s=1+.06*Math.sin(t*4);focusRing.g.scale.set(s,1,s);focusRing.m.opacity=.45+.25*Math.sin(t*4)}
 }
 function cartsVisual(dt){
-  for(const c of allCarts){const p=c.mesh.getWorldPosition(_v1),d=_v2.subVectors(p,c.last);c.last.copy(p);if(dt<=0||d.lengthSq()<1e-10)continue;
-    const yaw=yawOfObj(c.mesh),lx=d.x*Math.cos(yaw)-d.z*Math.sin(yaw),lz=d.x*Math.sin(yaw)+d.z*Math.cos(yaw),tgt=Math.atan2(-lz,lx);
+  for(const c of allCarts){const p=c.view.getWorldPosition(_v1),d=_v2.subVectors(p,c.last);c.last.copy(p);if(dt<=0||d.lengthSq()<1e-10)continue;
+    const yaw=yawOfObj(c.view),lx=d.x*Math.cos(yaw)-d.z*Math.sin(yaw),lz=d.x*Math.sin(yaw)+d.z*Math.cos(yaw),tgt=Math.atan2(-lz,lx);
     c.casterYaw+=wrapA(tgt-c.casterYaw)*Math.min(1,dt*10);for(const s of c.casters)s.rotation.y=c.casterYaw}
+}
+// VIEW ONLY: appearance derived from simulation data (never written by the turnaround logic).
+function deriveAppearance(){
+  for(const cp of comps)cp.led.material=cp.item?(cp.item.used?ledAmber:ledGreen):ledOff;
+  for(const b of bays)b.led.material=b.locked?ledGreen:ledRed;
+  slideLamp.material=World.slideArmed?ledRed:ledGreen;
+  for(const lk of rearLocks)lk.light.material=lk.locked?ledGreen:ledAmber;
+  for(const c of allCarts){c.seal.visible=c.sealed;const n=trayCount(c);if(c.trays.count!==n)c.trays.count=n}
 }
 
 // =============================================================================
@@ -2702,12 +3152,16 @@ const LOCKS=[
   ['Door 1R',()=>World.door>=.999?['g','OPEN']:World.door>0?['a','MOVING']:World.slideArmed?['r','CLOSED · ARMED']:['n','CLOSED · DISARMED']],
   ['Cart transfer',()=>World.access()?['g','PERMITTED']:['r','INHIBITED']],
   ['Truck drive',()=>{const r=truck.driveInhibit();return r?['r','INHIBIT · '+r.toUpperCase()]:truck.brake?['a','READY · BRAKE SET']:['g','PERMITTED']}],
-  ['Galley locks',()=>{const n=bays.filter(b=>b.locked).length;return n===4?['g','4/4 ENGAGED']:['a',n+'/4 ENGAGED']}]];
+  ['Galley locks',()=>{const n=bays.filter(b=>b.locked).length;return n===4?['g','4/4 ENGAGED']:['a',n+'/4 ENGAGED']}],
+  ['D4R aft service',()=>Rear.door>=.999?['g','OPEN']:Rear.door>0?['a','MOVING']:['n','CLOSED']],
+  ['Aft platform',()=>rearTruck.contact?['g','CONTACT']:rearTruck.footContact?['a','POSITIONING']:['n','STOWED']],
+  ['Aft galley locks',()=>Rear.locked===7?['g','7/7 ENGAGED']:['a',Rear.locked+'/7 ENGAGED']]];
 let TASK_START=[];
 {
   $id('pLocks').innerHTML=LOCKS.map((l,i)=>`<div class="lk"><i id="lki${i}"></i><span>${l[0]}</span><em id="lke${i}"></em></div>`).join('');
   $id('pCrew').innerHTML=crew.map((c,i)=>`<button class="crew" id="cr${i}" aria-label="Follow ${c.role}" title="Follow ${c.role} with the camera"><i style="background:${c.color}"></i><b>${c.role}<em id="crr${i}"></em></b><span id="crd${i}"></span><small id="crw${i}"></small></button>`).join('');
   $id('pSteps').innerHTML=TASKS.map((t,i)=>`<li id="tk${i}" title="Jump to this step"><span>${t.title}</span><em id="tkd${i}"></em></li>`).join('');
+  $id('pRearSteps').innerHTML='<b style="display:block;font-size:11px;color:#78d7e8;margin:8px 0">D4R · REAR GALLEY PHASES</b>'+['Drive to D4R','Deploy stabilizers','Raise high-lift platform','Open service door & dock bridge','Exchange seven catering carts','Replenish five galley units','Check trolley restraints','Retract bridge, close door & lower','Depart the aft service stand'].map((name,i)=>`<div class="rearStep" data-rphase="${i+1}"><i>${i+1}</i><span>${name}</span></div>`).join('');
   crew.forEach((c,i)=>$id('cr'+i).addEventListener('click',()=>{setMode('follow',i);updateUI()}));
   TASKS.forEach((t,i)=>$id('tk'+i).addEventListener('click',()=>{if(TASK_START[i]!=null){seekToStep(TASK_START[i]);reveal()}}));
 }
@@ -2715,7 +3169,7 @@ let openPanel=null;
 function setPanel(name){
   openPanel=openPanel===name?null:name;const P=$id('panel');P.hidden=!openPanel;P.classList.toggle('open',!!openPanel);
   document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.panel===openPanel)));
-  if(openPanel){$id('panelTitle').textContent={crew:'Crew · tap to follow',locks:'Truck & door interlocks',steps:'Turnaround sequence'}[openPanel];$id('pCrew').hidden=openPanel!=='crew';$id('pLocks').hidden=openPanel!=='locks';$id('pSteps').hidden=openPanel!=='steps'}
+  if(openPanel){$id('panelTitle').textContent={crew:'Crew · tap to follow',locks:'Truck & door interlocks',steps:'Turnaround sequence'}[openPanel];$id('pCrew').hidden=openPanel!=='crew';$id('pLocks').hidden=openPanel!=='locks';$id('pSteps').hidden=openPanel!=='steps'||SCENARIO==='rear';$id('pRearSteps').hidden=openPanel!=='steps'||SCENARIO==='front'}
   uiDirty=true;
 }
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{closeMenus();setPanel(b.dataset.panel)}));
@@ -2749,7 +3203,7 @@ $id('reveal').addEventListener('click',reveal);
 addEventListener('pointermove',e=>{if(e.clientY>innerHeight-170||e.clientY<150||e.target.closest('.glass'))reveal()},{passive:true});
 addEventListener('pointerdown',reveal,{passive:true});addEventListener('keydown',reveal);
 function fadeCheck(now){
-  const ae=document.activeElement,kb=ae&&ae.closest&&ae.closest('#toolbar,#panel,#drawer,#chips')&&ae.matches(':focus-visible'),busy=!Sim.running||!!openPanel||MENUS.some(([,m])=>!$id(m).hidden)||!$id('drawer').hidden||kb||!$id('done').hidden;
+  const ae=document.activeElement,kb=ae&&ae.closest&&ae.closest('#toolbar,#panel,#drawer,#chips')&&ae.matches(':focus-visible'),busy=!Sim.running||!!openPanel||MENUS.some(([,m])=>!$id(m).hidden)||!$id('drawer').hidden||kb||!$id('done').hidden||!$id('modePop').hidden||!$id('cutPanel').hidden;
   if(busy){lastAct=now;if(document.body.classList.contains('faded'))document.body.classList.remove('faded');return}
   if(now-lastAct>4000&&!document.body.classList.contains('faded'))document.body.classList.add('faded');
 }
@@ -2759,41 +3213,52 @@ addEventListener('keydown',e=>{
   else if(CAM.mode==='explore'&&(e.key.startsWith('Arrow')||'cCrR'.includes(e.key)))return; // walking keys; no accidental camera cycle or restart
   else if(e.key==='ArrowLeft'){e.preventDefault();seekBy(e.shiftKey?-10:-5)}else if(e.key==='ArrowRight'){e.preventDefault();seekBy(e.shiftKey?10:5)}
   else if(e.key==='v'||e.key==='V')setClean(!cleanView);
-  else if(e.key==='Escape'){if(cleanView)setClean(false);else if(openPanel)setPanel(openPanel);closeMenus()}
+  else if(e.key==='Escape'){if(!$id('modePop').hidden)closeModePop();else if(!$id('cutPanel').hidden)setCutPanel(false);else if(cleanView)setClean(false);else if(openPanel)setPanel(openPanel);closeMenus()}
+  else if(e.key==='m'||e.key==='M')toggleModePop();
+  else if((e.key==='x'||e.key==='X')&&CAM.mode!=='explore')setCutPanel($id('cutPanel').hidden);
   else if(e.key==='c'||e.key==='C'){const order=['auto','exterior','truck','door','galley','follow'],i=order.indexOf(CAM.mode);setMode(order[(i+1)%order.length]);updateUI()}
   else if('1234'.includes(e.key)&&e.key)setSpeed([.5,1,2,4][+e.key-1]);
   else if(e.key==='r'||e.key==='R')restart();
 });
-const ROLE_WHERE=c=>{const p=c.world();if(c.seated)return'in cab';if(insideFuselage(p))return'galley';if(inTruckBody(p))return'truck body';if(p.y>1.2&&p.z<-35)return'catering unit';return'apron'};
+const ROLE_WHERE=c=>{const p=c.world();if(rearCrew.includes(c)&&!c.root.present)return'not deployed';if(c.seated)return'in cab';if(insideFuselage(p))return'galley';if(inTruckBody(p))return'truck body';if(p.y>1.2&&p.z<-35)return'catering unit';return'apron'};
 function currentTask(){let best=null;const fc=Sim.focus.crew;for(const T of TASKS)if(T.state==='active'&&T.id!=='galley'){if(!best||(T.lead===fc)>(best.lead===fc)||((T.lead===fc)===(best.lead===fc)&&T.t0>=best.t0))best=T}if(!best)best=TASKS.find(T=>T.state==='active')||null;return best}
 function setText(id,v){const e=$id(id);if(e.textContent!==v)e.textContent=v}
-const CAM_NAMES={auto:'Auto',exterior:'Aircraft',truck:'Truck',door:'Door',galley:'Galley',follow:'Follow',kitchen:'Catering unit',truckbox:'Truck body',custom:'Custom',explore:'Interior'};
+const CAM_NAMES={rearTruck:'Aft truck',rearDoor:'D4R',rearGalley:'Aft galley',jetbridge:'D1L bridge',auto:'Auto',exterior:'Aircraft',truck:'Truck',door:'Door',galley:'Galley',follow:'Follow',kitchen:'Catering unit',truckbox:'Truck body',custom:'Custom',explore:'Interior'};
 function updateUI(){
   const s=Sim.stats,T=currentTask(),totalW=TASKS.reduce((a,t)=>a+t.w,0),prog=TASKS.reduce((a,t)=>a+t.w*taskFrac(t),0)/totalW,end=Sim.endStep||1;
   setText('tNow',fmtT(Sim.t));setText('tEnd',fmtT(end*H));
   for(const id of ['scrub','scrub2']){const el=$id(id);if(+el.max!==end)el.max=String(end);if(document.activeElement!==el)el.value=String(Sim.step)}
-  const pct=Math.round((Sim.complete?1:prog)*100);setText('pct',pct+'%');$id('bar').style.width=pct+'%';
-  if(Sim.complete){setText('stepNo','ALL '+TASKS.length+' STEPS DONE');setText('taskTitle','Turnaround complete')}
+  const rearFrac=Rear.complete?1:clamp((Rear.phase-1)/9*.13+(Rear.cartsIn/7)*.68+(Rear.supplies/5)*.14+(Rear.phase>7?.05:0),0,.99);const overall=SCENARIO==='rear'?rearFrac:SCENARIO==='both'?(prog+rearFrac)/2:prog;
+  const pct=Math.round((Sim.complete?1:overall)*100);setText('pct',pct+'%');$id('bar').style.width=pct+'%';
+  if(Sim.complete){setText('stepNo',SCENARIO==='rear'?'D4R · COMPLETED':SCENARIO==='both'?'D1R + D4R · COMPLETE':'ALL '+TASKS.length+' STEPS DONE');setText('taskTitle','Turnaround complete')}
+  else if(SCENARIO==='rear'){setText('stepNo','D4R · PHASE '+Rear.phase+' / 9');setText('taskTitle',Rear.task)}
   else if(T){setText('stepNo','STEP '+(TASKS.indexOf(T)+1)+' / '+TASKS.length+(TASKS.filter(t=>t.state==='active').length>1?' · PARALLEL':''));setText('taskTitle',T.title)}
   else{setText('stepNo','READY · '+TASKS.length+' STEPS');setText('taskTitle','Ready for catering service')}
-  setText('stepsChip','Steps '+TASKS.filter(t=>t.state==='done').length+'/'+TASKS.length);
+  setText('stepsChip',SCENARIO==='rear'?'Rear '+Rear.phase+'/9':'Steps '+TASKS.filter(t=>t.state==='done').length+'/'+TASKS.length);
   const f=Sim.focus,n=$id('narr');
-  if(Sim.complete){const h='All carts exchanged, meals and supplies stored, retention locks engaged. The truck has cleared the aircraft.';if(n._h!==h){n.textContent=h;n._h=h}}
+  if(Sim.complete){const h=SCENARIO==='rear'?'D4R catering complete: seven carts and fresh galley supplies secured.':SCENARIO==='both'?'Simultaneous D1R and D4R catering complete. Both galleys secured.':'All carts exchanged, meals and supplies stored, retention locks engaged. The truck has cleared the aircraft.';if(n._h!==h){n.textContent=h;n._h=h}}
+  else if(Sim.running&&SCENARIO==='rear'){const html=Rear.task;if(n._h!==html){n.textContent=html;n._h=html}}
   else if(Sim.running&&f.text){const html=(f.crew?`<span class="who" style="background:${f.crew.color}">${f.crew.role.toUpperCase()}</span>`:'')+f.text;if(n._h!==html){n.innerHTML=html;n._h=html}}
   const aboard=TASK_BY.access.state==='done',stat=(id,v,m)=>{setText(id,v+'/'+m);$id(id).classList.toggle('full',v>=m)};
-  stat('sOut',s.cartsOut,4);stat('sIn',aboard?s.cartsIn:s.cartsInTruck,4);setText('sInL',aboard?'Loaded aboard':'Loaded in truck');stat('sMeals',s.mealsStored,MEALS_TOTAL);stat('sSup',s.suppliesStored,5);stat('sRes',s.restraints,4);
+  const isRear=SCENARIO==='rear',isBoth=SCENARIO==='both',nrear=isRear||isBoth;
+  stat('sOut',(isRear?0:s.cartsOut)+(nrear?Rear.cartsOut:0),isBoth?11:isRear?7:4);stat('sIn',(isRear?0:(aboard?s.cartsIn:s.cartsInTruck))+(nrear?Rear.cartsIn:0),isBoth?11:isRear?7:4);setText('sInL',isBoth?'Fresh installed':isRear?'Aft installed':aboard?'Loaded aboard':'Loaded in truck');stat('sMeals',(isRear?0:s.mealsStored)+(nrear?Rear.meals:0),isBoth?212:isRear?132:MEALS_TOTAL);stat('sSup',(isRear?0:s.suppliesStored)+(nrear?Rear.supplies:0),isBoth?10:5);stat('sRes',(isRear?0:s.restraints)+(nrear?Rear.locked:0),isBoth?11:isRear?7:4);
   if(openPanel==='crew')crew.forEach((c,i)=>{setText('crd'+i,c.doing);setText('crw'+i,c.wait);setText('crr'+i,ROLE_WHERE(c));const r=$id('cr'+i);r.classList.toggle('active',Sim.running&&!Sim.complete&&f.crew===c);r.classList.toggle('follow',CAM.mode==='follow'&&CAM.follow===i)});
+  const rs=$id('rearStatus');rs.hidden=!(SCENARIO==='rear'||SCENARIO==='both');
+  if(!rs.hidden){setText('rearHeading',SCENARIO==='both'?'D4R · Aft catering in parallel':'D4R · Rear galley');setText('rearActivity',Rear.task);setText('rearNumbers',`Returns ${Rear.cartsOut}/7 · Fresh ${Rear.cartsIn}/7 · Locks ${Rear.locked}/7 · Supplies ${Rear.supplies}/5`);$id('rearMeter').style.width=Math.round((Rear.complete?1:(Rear.phase-1)/9*.16+(Rear.cartsIn/7)*.66+(Rear.supplies/5)*.12+(Rear.phase>7?.06:0))*100)+'%'}
   let worst='g';LOCKS.forEach((l,i)=>{const [cls,txt]=l[1]();if(cls==='r')worst='r';else if(cls==='a'&&worst!=='r')worst='a';if(openPanel==='locks'){const d=$id('lki'+i);if(d.className!==cls)d.className=cls;setText('lke'+i,txt)}});
   const ld=$id('lockDot');if(ld.className!=='ld '+worst)ld.className='ld '+worst;
-  if(openPanel==='steps')TASKS.forEach((t,i)=>{const li=$id('tk'+i);if(li.className!==t.state)li.className=t.state;setText('tkd'+i,t.state==='done'?fmtT(t.t1-t.t0):t.state==='active'?(t.detail?t.detail():'…'):TASK_START[i]!=null?'@'+fmtT(TASK_START[i]*H):'')});
+  if(openPanel==='steps'){document.querySelectorAll('#pRearSteps .rearStep').forEach(el=>{const i=+el.dataset.rphase;el.className='rearStep '+(Rear.complete||i<Rear.phase?'done':i===Rear.phase?'active':'')});TASKS.forEach((t,i)=>{const li=$id('tk'+i);if(li.className!==t.state)li.className=t.state;setText('tkd'+i,t.state==='done'?fmtT(t.t1-t.t0):t.state==='active'?(t.detail?t.detail():'…'):TASK_START[i]!=null?'@'+fmtT(TASK_START[i]*H):'')});}
   const playing=Sim.running&&!Sim.paused&&!Sim.complete,pb=$id('play');pb.classList.toggle('pause',playing);const lbl=playing?'Pause':Sim.complete?'Run again':'Play';if(pb.getAttribute('aria-label')!==lbl){pb.setAttribute('aria-label',lbl);$id('playIco').innerHTML=playing?'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>':Sim.complete?'<path d="M4 12a8 8 0 1 0 3-6.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4"/>':'<path d="M7 5l12 7-12 7z"/>'}
   setText('speedBtn',(Sim.speed===.5?'0.5':Sim.speed)+'×');
   setText('camLbl',CAM.mode==='follow'?crew[CAM.follow].role:CAM_NAMES[CAM.mode]);
   document.querySelectorAll('#speedMenu [data-speed],#dSpeed [data-speed]').forEach(b=>{const on=+b.dataset.speed===Sim.speed;b.setAttribute(b.closest('.menu')?'aria-checked':'aria-pressed',String(on))});
   document.querySelectorAll('#camMenu [data-cam],#dCam [data-cam]').forEach(b=>{const on=CAM.mode===b.dataset.cam&&(b.dataset.f===undefined||+b.dataset.f===CAM.follow);b.setAttribute(b.closest('.menu')?'aria-checked':'aria-pressed',String(on))});
   document.querySelectorAll('#moreMenu [data-q],#dMore [data-q]').forEach(b=>b.setAttribute(b.closest('.menu')?'aria-checked':'aria-pressed',String(b.dataset.q===quality)));
+  if(MODE_UI_READY){updateModeUI();updateCutUI()}
   const showDone=Sim.complete&&!Sim.doneDismissed&&!cleanView;$id('done').hidden=!showDone;
-  if(showDone)setText('doneText',`${s.cartsOut} returns and ${s.usedRemoved} used items off, ${s.cartsIn} fresh carts locked in, ${s.mealsStored} meals and ${s.suppliesStored} supply units stored in ${fmtT(Sim.endStep*H)}. ${s.holds} coordination holds.`);
+  if(showDone&&SCENARIO==='rear')setText('doneText',`D4R: ${Rear.cartsOut} returns removed, ${Rear.cartsIn} fresh carts installed, ${Rear.meals} meals, ${Rear.supplies} supplies and ${Rear.locked} locks secured.`);
+  else if(showDone&&SCENARIO==='both')setText('doneText',`D1R: ${s.cartsIn} fresh carts · D4R: ${Rear.cartsIn} fresh carts. Both catering vehicles have departed.`);
+  else if(showDone)setText('doneText',`${s.cartsOut} returns and ${s.usedRemoved} used items off, ${s.cartsIn} fresh carts locked in, ${s.mealsStored} meals and ${s.suppliesStored} supply units stored in ${fmtT(Sim.endStep*H)}. ${s.holds} coordination holds.`);
   uiDirty=false;
 }
 
@@ -2804,21 +3269,24 @@ function updateUI(){
 // and carried items are reconstructed exactly as live playback would show them.
 // Forward seeks simply run more steps. Nothing user-facing fires during a replay.
 // =============================================================================
-let lastT=performance.now(),acc=0,uiT=0,shadowT=0,visualDirty=true;
-function simStep(){Sim.step++;Sim.t=Sim.step*H;tickProcs(H);truck.step(H);for(const c of crew)crewLogic(c,H)}
-function visualStep(dt){truck.updateVisuals();cartsVisual(dt);for(const c of crew)crewVisual(c,dt);visualDirty=false}
-function startSim(){Sim.running=true;Sim.paused=false;Sim.doneDismissed=false;spawn(director())}
-function togglePlay(){if(Sim.complete){restart();return}if(!Sim.running)startSim();else Sim.paused=!Sim.paused;reveal();uiDirty=true;updateUI()}
-function restart(){resetWorld();startSim();acc=0;visualDirty=true;if(CAM.mode==='auto')setShot(autoKey());reveal();updateUI()}
+let lastT=performance.now(),acc=0,uiT=0,shadowT=0,visualDirty=true,viewT=0,MODE_UI_READY=false;
+function simStep(){Sim.step++;Sim.t=Sim.step*H;tickProcs(H);truck.step(H);rearTruck.step(H);for(const c of crew)crewLogic(c,H)}
+// Render pass: sync the view from simulation state (interpolated by a), then the view-only animation layers.
+function visualStep(dt,a=1){View.sync(a);truck.updateVisuals(a);rearTruck.updateVisuals(a);deriveAppearance();cartsVisual(dt);for(const c of crew)crewVisual(c,dt);visualDirty=false}
+function startProcesses(){if(SCENARIO!=='rear')spawn(director());if(SCENARIO!=='front')spawn(rearSequence())}
+function startSim(){Sim.running=true;Sim.paused=false;Sim.doneDismissed=false;startProcesses()}
+function togglePlay(){if(SCENARIO==='explore'){openModePop($id(CAM.mode==='explore'?'xMission':'missionBtn'));return}if(Sim.complete){restart();return}if(!Sim.running)startSim();else Sim.paused=!Sim.paused;reveal();uiDirty=true;updateUI()}
+function restart(){if(SCENARIO==='explore'){chooseMission('explore');return}resetWorld();startSim();acc=0;viewT=0;visualDirty=true;if(CAM.mode==='auto')setShot(autoKey());reveal();updateUI()}
 const VIS_TAIL=90;
-function seekToStep(target){
+function seekToStep(target){if(SCENARIO==='explore')return;
   const end=Sim.endStep||Infinity;target=Math.max(0,Math.min(Math.round(target),end));
   const was={running:Sim.running,paused:Sim.paused,complete:Sim.complete};
   if(target===Sim.step&&Sim.running){uiDirty=true;return}
   Sim.seeking=true;
-  if(target<Sim.step||!Sim.running){resetWorld();Sim.running=true;spawn(director())}
+  if(target<Sim.step||!Sim.running){resetWorld();Sim.running=true;startProcesses()}
+  View.noInterp();
   while(Sim.step<target&&!Sim.complete){simStep();if(target-Sim.step<VIS_TAIL)visualStep(H)}
-  visualStep(0);Sim.seeking=false;
+  visualStep(0);viewT=Sim.step*H;Sim.seeking=false;
   if(was.complete&&!Sim.complete){Sim.paused=true;Sim.doneDismissed=true}
   else if(!was.running)Sim.paused=true;
   else Sim.paused=was.paused;
@@ -2848,12 +3316,14 @@ const SHADOW_RATE={standard:.2,high:IS_MOBILE?.1:0,ultra:0};
 function loop(now){
   requestAnimationFrame(loop);
   const rdt=Math.min(.1,Math.max(0,(now-lastT)/1000));lastT=now;let sdt=0;
-  if(Sim.running&&!Sim.paused&&!Sim.complete){acc+=rdt*Sim.speed;let n=0;while(acc>=H&&n<24){simStep();acc-=H;n++;sdt+=H}if(n>=24)acc=0;if(Sim.complete)uiDirty=true}
-  if(sdt>0||visualDirty)visualStep(Math.min(sdt,.1));
+  if(Sim.running&&!Sim.paused&&!Sim.complete){acc+=rdt*Sim.speed;let n=0;while(acc>=H&&n<24){if(acc<2*H)View.capture();simStep();acc-=H;n++;sdt+=H}if(n>=24)acc=0;if(Sim.complete){uiDirty=true;View.noInterp()}}
+  // The view is drawn between the last two fixed steps: smooth at any display rate and playback speed.
+  const a=View.alpha(acc),vt=(Sim.step-1+a)*H,vdt=clamp(vt-viewT,0,.1);viewT=vt;
+  if(vdt>0||visualDirty)visualStep(vdt,a);
   updateCamera(rdt);updateFx();updateViewOffset(rdt);
   uiT+=rdt;if(uiT>.1||uiDirty){uiT=0;updateUI()}
   fadeCheck(now);
-  const animating=sdt>0||truck.moving;if(animating){shadowT+=rdt;if(shadowT>=SHADOW_RATE[quality]){shadowT=0;needShadow=true}}
+  const animating=sdt>0||truck.moving||rearTruck.moving;if(animating){shadowT+=rdt;if(shadowT>=SHADOW_RATE[quality]){shadowT=0;needShadow=true}}
   if(needShadow&&!cutActive){renderer.shadowMap.needsUpdate=true;needShadow=false}
   renderer.render(scene,camera);
 }
@@ -2892,7 +3362,7 @@ try{
   const t0=performance.now();resetWorld();Sim.running=true;spawn(director());let guard=0;
   while(!Sim.complete&&guard++<90000)simStep();
   if(!Sim.complete)throw new Error('turnaround did not complete during pre-computation');
-  Sim.endStep=Sim.step;TASK_START=TASKS.map(t=>Math.round(t.t0/H));Sim.precomputeMs=performance.now()-t0;
+  Sim.endStep=Sim.step;MODE_END.front=Sim.step;TASK_START=TASKS.map(t=>Math.round(t.t0/H));Sim.precomputeMs=performance.now()-t0;
 }catch(e){$id('boot').innerHTML='<div><b>Simulation error</b><br>'+String(e&&e.message||e)+'</div>';throw e}
 resetWorld();Sim.running=false;Sim.paused=false;
 {let q=quality;try{q=localStorage.getItem('a321cat.quality')||quality}catch(e){}applyQuality(QUALITY[q]?q:quality)}
@@ -2901,15 +3371,15 @@ requestAnimationFrame(t=>{lastT=t;loop(t);$id('boot').hidden=true});
 
 // Diagnostics hook (used by the automated tests; harmless in normal use).
 function snapshot(){
-  const r=x=>Math.round(x*1e5)/1e5,P=o=>{const p=o.getWorldPosition(V());return[r(p.x),r(p.y),r(p.z)]},Y=o=>r(yawOfObj(o)),par=o=>o.parent===scene?'scene':o.parent===truck.box?'box':o.parent===truck.root?'cab':o.parent===FG?'galley':o.parent&&o.parent.parent&&crew.find(c=>c.carry===o.parent)?'carried:'+crew.find(c=>c.carry===o.parent).id:'other';
+  const r=x=>Math.round(x*1e5)/1e5,P=o=>{const p=o.getWorldPosition(V());return[r(p.x),r(p.y),r(p.z)]},Y=o=>r(yawOfObj(o)),par=o=>o.parent===SIM.root?'scene':o.parent===truck.box?'box':o.parent===truck.root?'cab':o.parent===FG_S?'galley':o.parent&&o.parent.parent&&crew.find(c=>c.carry===o.parent)?'carried:'+crew.find(c=>c.carry===o.parent).id:'other';
   return{step:Sim.step,complete:Sim.complete,tasks:TASKS.map(t=>t.state[0]).join(''),stats:{...Sim.stats},locks:[...Sim.locks].map(([k,v])=>k+':'+v.id).sort().join(','),
     crew:crew.map(c=>({id:c.id,p:P(c.root),yaw:Y(c.root),pose:c.pose,doing:c.doing,hold:c.holding?c.holding.id:null,cart:c.cart?c.cart.id:null,seated:c.seated,handL:!!c.hands.L,handR:!!c.hands.R})),
-    carts:allCarts.map(c=>({id:c.id,p:P(c.mesh),yaw:Y(c.mesh),par:par(c.mesh),brake:c.brake,owner:c.owner?c.owner.id:null,trays:c.trays.count,door:r(c.door.rotation.y)})),
-    items:allItems.map(i=>({id:i.id,p:P(i.mesh),par:par(i.mesh),owner:i.owner?i.owner.id:null,vis:i.mesh.visible})),
-    truck:{p:P(truck.root),yaw:Y(truck.root),h:r(truck.height),out:r(truck.outrigger),br:r(truck.bridgeLength),sh:r(truck.shutterPos),brake:truck.brake,contact:truck.contact,straps:truck.strapsF.concat(truck.strapsR).map(s=>s.visible?1:0).join('')},
+    carts:allCarts.map(c=>({id:c.id,p:P(c.body),yaw:Y(c.body),par:par(c.body),brake:c.brake,owner:c.owner?c.owner.id:null,trays:trayCount(c),door:r(c.door.rotation.y)})),
+    items:allItems.map(i=>({id:i.id,p:P(i.body),par:par(i.body),owner:i.owner?i.owner.id:null,vis:i.body.present})),
+    truck:{p:P(truck.root),yaw:Y(truck.root),h:r(truck.height),out:r(truck.outrigger),br:r(truck.bridgeLength),sh:r(truck.shutterPos),brake:truck.brake,contact:truck.contact,straps:truck.strapsF.concat(truck.strapsR).map(s=>s.present?1:0).join('')},
     door:r(World.door),armed:World.slideArmed,comps:comps.map(c=>[r(c.hinge.rotation.y),c.item?c.item.id:null]),bays:bays.map(b=>[b.locked,r(b.lever.rotation.x)])};
 }
-window.__turnaround={Sim,crew,truck,TASKS,World,freshCarts,usedCarts,allItems,bays,comps,CAM,setShot,setMode,togglePlay,restart,seekToStep,seekBy,snapshot,setClean,applyQuality,setPanel,
+window.__turnaround={Sim,SIM,View,setCutaway,applyXray,crew,truck,TASKS,World,freshCarts,usedCarts,allItems,bays,comps,CAM,setShot,setMode,togglePlay,restart,seekToStep,seekBy,snapshot,setClean,applyQuality,setPanel,
   info:()=>({...renderer.info.render,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}),
   handErr:()=>crew.map(c=>[c.id,handError(c,'L'),handError(c,'R')]),
   // Diagnostics: interior meshes (cabin/galley groups) with vertices outside the fuselage skin (upper lobe).
@@ -2945,16 +3415,19 @@ const Explore=(()=>{
     aft:{label:'Rear cabin',x:12.1,z:0,yaw:PI,pitch:-.07},
     fgal:{label:'Forward galley',x:-16.42,z:.6,yaw:-2.42,pitch:-.2},
     agal:{label:'Rear galley',x:13.95,z:0,yaw:0,pitch:-.16},
-    lav:{label:'Lavatories',door:0},
+    lav:{label:'Lavatories',door:'lav0'},
     // Door stations face the doorway across the aisle, so the viewer arrives looking at the thing they chose.
     d1r:{label:'Door 1R · service door',x:-16.98,z:-.62,yaw:-1.22,pitch:-.05},
-    d1l:{label:'Door 1L · boarding door',x:-16.98,z:.62,yaw:1.22,pitch:-.05},
+    d1l:{label:'Door 1L · boarding bridge',x:-16.98,z:.62,yaw:1.22,pitch:-.05},
+    d4r:{label:'Door 4R · rear catering',x:14.32,z:-.52,yaw:-1.3,pitch:-.06},
     ovw:{label:'Overwing exits',x:-3.6,z:0,yaw:-1.57,pitch:-.03},
     deck:{label:'Cockpit',door:'deck'},
     out:{label:'Back outside',exit:true}};
   const DYN=[],cv=renderer.domElement,_f=V(),_p=V();
   const marker=mesh(new THREE.RingGeometry(.09,.13,40),new THREE.MeshBasicMaterial({color:'#70e9dd',transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}),0,FL+.025,0,scene);marker.rotation.x=-PI/2;marker.castShadow=marker.receiveShadow=false;marker.visible=false;
   const doorById=id=>EXPL.doors.find(D=>D.id===id);
+  // Lavatory lookup by id ('lav0', 'lav2', 'lav3'); a number is read as an index into EXPL.lavs.
+  const lavById=k=>typeof k==='number'?EXPL.lavs[k]:EXPL.lavs.find(D=>D.id===k)||(/^\d+$/.test(k)?EXPL.lavs[+k]:null);
   // ---------------- Collision: 2-D boxes on the cabin floor, fuselage contour, x limits ----------------
   function halfW(x){return Math.min(exploreHalfWidth(x-BODY.hx),exploreHalfWidth(x+BODY.hx))-BODY.hz}
   const hit=(x,z,b)=>x+BODY.hx>b.x0&&x-BODY.hx<b.x1&&z+BODY.hz>b.z0&&z-BODY.hz<b.z1;
@@ -2985,8 +3458,8 @@ const Explore=(()=>{
   // Moving obstacles read from the visual state: carts and crew inside the cabin, and the inspection doors.
   function dynamics(){DYN.length=0;
     for(const D of EXPL.doors)DYN.push(...D.box());
-    for(const c of allCarts){if(!c.mesh.visible)continue;const p=c.mesh.getWorldPosition(_p);if(!(p.x>-19&&p.x<16&&Math.abs(p.z)<1.95&&p.y>FL-.3&&p.y<FL+.5))continue;
-      const y=yawOfObj(c.mesh),cs=Math.abs(Math.cos(y)),sn=Math.abs(Math.sin(y)),ex=cs*c.L/2+sn*c.W/2+.015,ez=sn*c.L/2+cs*c.W/2+.015;DYN.push({x0:p.x-ex,x1:p.x+ex,z0:p.z-ez,z1:p.z+ez,tag:'trolley'})}
+    for(const c of allCarts){if(!c.body.present)continue;const p=c.body.getWorldPosition(_p);if(!(p.x>-19&&p.x<16&&Math.abs(p.z)<1.95&&p.y>FL-.3&&p.y<FL+.5))continue;
+      const y=yawOfObj(c.body),cs=Math.abs(Math.cos(y)),sn=Math.abs(Math.sin(y)),ex=cs*c.L/2+sn*c.W/2+.015,ez=sn*c.L/2+cs*c.W/2+.015;DYN.push({x0:p.x-ex,x1:p.x+ex,z0:p.z-ez,z1:p.z+ez,tag:'trolley'})}
     // Crew are deliberately not obstacles. Walking the aisle during a turnaround means meeting people in it, and
     // a solid crew member in a 0.5 m aisle traps the viewer or shoves them into the seats. Trolleys and doors
     // still block, because walking through a trolley reads as a modelling fault rather than as politeness.
@@ -3004,7 +3477,7 @@ const Explore=(()=>{
     w.append(a,b);ui.hot.appendChild(w);return{w,a,b,D}});
   let msgT=0;function say(t){ui.msg.textContent=t;ui.msg.hidden=false;msgT=performance.now()+2200}
   function flash(){const f=ui.fade;f.style.transition='none';f.style.opacity='.7';void f.offsetWidth;f.style.transition='opacity .38s ease-out';f.style.opacity='0'}
-  function menusOpen(){return MENUS.some(([,m])=>!$id(m).hidden)||!$id('drawer').hidden||!ui.dest.hidden||!!openPanel}
+  function menusOpen(){return MENUS.some(([,m])=>!$id(m).hidden)||!$id('drawer').hidden||!ui.dest.hidden||!!openPanel||!$id('modePop').hidden}
   function setGuide(open){ui.guide.hidden=!open;ui.help.setAttribute('aria-expanded',String(open));if(!open)S.guideSeen=true}
   const txt=(el,v)=>{if(el.textContent!==v)el.textContent=v},att=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
   function refreshButtons(){
@@ -3020,7 +3493,7 @@ const Explore=(()=>{
   function goTo(key,arg){
     const d=DEST[key];if(!d)return;
     if(d.exit){closeDest();exitTo();return}
-    if(d.door!==undefined){const D=d.door==='deck'?doorById('deck'):EXPL.lavs[arg!==undefined?arg:d.door];D.target=1;D.open=1;D.apply(1);const v=D.inView;place(v.x,v.z,v.yaw,v.pitch);say(D.name==='Flight deck door'?'Flight deck · observer position':D.name)}
+    if(d.door!==undefined){const D=d.door==='deck'?doorById('deck'):lavById(arg!==undefined?arg:d.door);if(!D)return;D.target=1;D.open=1;D.apply(1);const v=D.inView;place(v.x,v.z,v.yaw,v.pitch);say(D.name==='Flight deck door'?'Flight deck · observer position':D.name)}
     else{place(d.x,d.z,d.yaw,d.pitch);say(d.label)}
     closeDest();refreshButtons()}
   function resetPos(){goTo('fwd')}
@@ -3073,7 +3546,7 @@ const Explore=(()=>{
   }
   function floorClick(e){
     const rc=new THREE.Raycaster();camera.updateMatrixWorld();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
-    const hits=rc.intersectObjects([lowerInt,upperInt,FG,cutHideG,cutClipG,galleyCutG,...allCarts.map(c=>c.mesh),...crew.map(c=>c.root)],true);
+    const hits=rc.intersectObjects([lowerInt,upperInt,FG,cutHideG,cutClipG,galleyCutG,...allCarts.map(c=>c.view),...crew.map(c=>c.view)],true);
     const h=hits.find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
     if(h&&Math.abs(h.point.y-FL)<.10)routeTo(h.point.x,h.point.z);
   }
@@ -3212,7 +3685,7 @@ const Explore=(()=>{
   const joyEnd=e=>{if(e.pointerId===S.joy.id){S.joy.id=null;S.joy.x=S.joy.y=0;ui.knob.style.transform=''}};ui.joy.addEventListener('pointerup',joyEnd);ui.joy.addEventListener('pointercancel',joyEnd);
   // Bar buttons.
   ui.destBtn.addEventListener('click',e=>{e.stopPropagation();ui.dest.hidden?openDest():closeDest()});
-  ui.dest.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();goTo(b.dataset.dest,b.dataset.lav!==undefined?+b.dataset.lav:undefined)}));
+  ui.dest.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();goTo(b.dataset.dest,b.dataset.lav!==undefined?b.dataset.lav:undefined)}));
   ui.sit.addEventListener('click',()=>{S.seat?stand():sit(seatAhead())});
   // Bar buttons hand focus back to the page so Space / WASD keep driving playback and walking.
   ui.bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==ui.destBtn)setTimeout(()=>b.blur(),0)});ui.hot.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)});
@@ -3235,12 +3708,87 @@ const Explore=(()=>{
       overlaps(){dynamics();const out=[];for(const L of [EXPL.boxes,DYN])for(const b of L)if(hit(S.pos.x,S.pos.z,b))out.push(b.tag);return out},
       hotspots:()=>hotBtns.filter(h=>!h.w.hidden).map(h=>[h.D.id,h.a.textContent,h.b.textContent])}};
 })();
+
+// Mission chooser: modal is shown after WebGL boot, and can be reopened without reloading.
+function precomputeRear(){
+ if(MODE_END.rear)return;
+ const old=SCENARIO;SCENARIO='rear';resetWorld();Sim.running=true;startProcesses();
+ let guard=0;while(!Sim.complete&&guard++<90000)simStep();
+ if(!Sim.complete)console.warn('Rear timeline reached the safety limit');
+ MODE_END.rear=Sim.step;SCENARIO=old;resetWorld();Sim.running=false;Sim.paused=false;
+}
+// Mode menu (V8 step 2): a small non-modal popover. Opening or dismissing it never touches playback or the camera;
+// picking a different mode reuses chooseMission(), which starts a catering mode from 00:00.
+const MODE_SHORT={front:'D1R',rear:'D4R',both:'D1R + D4R',explore:'Explore'};
+let modeAnchor=null;
+function placeModePop(){const P=$id('modePop');if(P.hidden||!modeAnchor)return;const r=modeAnchor.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;
+  let left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8),top=r.top-h-8;if(top<8)top=Math.min(innerHeight-h-8,r.bottom+8);P.style.left=left+'px';P.style.top=top+'px'}
+function openModePop(anchor){const P=$id('modePop');closeMenus();
+  modeAnchor=anchor&&anchor.offsetParent!==null?anchor:[$id('missionBtn'),$id('xMission')].find(b=>b.offsetParent!==null)||$id('play');
+  P.hidden=false;for(const id of ['missionBtn','xMission'])$id(id).setAttribute('aria-expanded',String($id(id)===modeAnchor));updateModeUI();placeModePop();reveal();
+  const cur=P.querySelector('[aria-checked=true]')||P.querySelector('[data-mode]');try{cur.focus({preventScroll:true})}catch(e){}}
+function closeModePop(){const P=$id('modePop');if(P.hidden)return;P.hidden=true;for(const id of ['missionBtn','xMission'])$id(id).setAttribute('aria-expanded','false');if(P.contains(document.activeElement))document.activeElement.blur()}
+function toggleModePop(anchor){$id('modePop').hidden?openModePop(anchor):closeModePop()}
+function updateModeUI(){const m=SCENARIO,state=m==='explore'?(CAM.mode==='explore'?'in the cabin':'outside'):Sim.complete?'complete':Sim.running?(Sim.paused?'paused':'running'):'ready · 00:00';
+  document.querySelectorAll('[data-mode]').forEach(b=>{const on=b.dataset.mode===m;b.setAttribute(b.closest('#modePop')?'aria-checked':'aria-pressed',String(on))});
+  setText('modeLbl','· '+MODE_SHORT[m]);setText('modeState',MODE_SHORT[m]+' · '+state);$id('missionBtn').title='Mode: '+{front:'Front galley · D1R',rear:'Rear galley · D4R',both:'Both galleys · simultaneous',explore:'Explore the cabin'}[m]+' (M)'}
+function selectMode(m){closeModePop();closeMenus();
+  const same=m===SCENARIO&&(m==='explore'?CAM.mode==='explore':Sim.running);
+  if(!same)chooseMission(m);updateModeUI()}
+// Kept for scripted callers of the V7 API: opens the compact Mode menu.
+function openMission(){openModePop()}
+function chooseMission(mode){
+ SCENARIO=mode;
+ if(mode==='rear'||mode==='both')precomputeRear();
+ resetWorld();Sim.running=false;Sim.paused=false;Sim.complete=false;Sim.doneDismissed=false;
+ Sim.endStep=mode==='rear'?MODE_END.rear:mode==='both'?Math.max(MODE_END.front,MODE_END.rear):MODE_END.front;
+ if(mode==='explore'){
+   SCENARIO='explore';Sim.endStep=MODE_END.front;setMode('explore');Explore.goTo('fwd');
+   $id('act').hidden=true;$id('rearStatus').hidden=true;
+ }else{
+   $id('act').hidden=false;setMode(mode==='rear'?'rearDoor':'auto');startSim();
+ }
+ uiDirty=true;visualDirty=true;acc=0;updateUI();updateModeUI();reveal();
+}
+for(const b of document.querySelectorAll('[data-mode]'))b.addEventListener('click',e=>{e.stopPropagation();selectMode(b.dataset.mode)});
+for(const id of ['missionBtn','xMission'])$id(id).addEventListener('click',e=>{e.stopPropagation();toggleModePop(e.currentTarget)});
+// Non-modal: any interaction elsewhere dismisses it, and that interaction (orbit, zoom, a button) still happens.
+addEventListener('pointerdown',e=>{if(!e.target.closest('#modePop,#missionBtn,#xMission'))closeModePop()},true);
+addEventListener('resize',placeModePop);
+// Opens on the live exterior at 00:00 with the front-galley mode ready; Play starts it, Mode switches it.
+updateModeUI();MODE_UI_READY=true;
+
+// Cutaway controls: desktop panel (toolbar) and the mobile drawer row share one state.
+function setCutPanel(open){const P=$id('cutPanel');P.hidden=!open;$id('cutBtn').setAttribute('aria-expanded',String(open));if(open){closeMenus();closeModePop();reveal()}updateCutUI()}
+function updateCutUI(){
+  const S=MCUT.S,A=S.axis&&MCUT.AX[S.axis],v=A?S.pos[S.axis]:0,expl=CAM.mode==='explore';
+  document.querySelectorAll('[data-cutaxis]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cutaxis===S.axis)));
+  document.querySelectorAll('[data-cutflip]').forEach(b=>{b.setAttribute('aria-pressed',String(S.flip));b.disabled=!A});
+  document.querySelectorAll('.cutPos').forEach(el=>{el.disabled=!A;if(A){if(+el.min!==A.min)el.min=A.min;if(+el.max!==A.max)el.max=A.max;if(document.activeElement!==el&&Math.abs(+el.value-v)>.004)el.value=v.toFixed(2)}});
+  const txt=A?(v>=0?'+':'−')+Math.abs(v).toFixed(2)+' m':'off';
+  document.querySelectorAll('.cutVal').forEach(o=>{if(o.textContent!==txt)o.textContent=txt});
+  setText('cutLbl',A?S.axis.toUpperCase():'');
+  const keep={x:['aft of the plane','forward of the plane'],y:['below the plane','above the plane'],z:['port of the plane','starboard of the plane']};
+  setText('cutHint',!A?'Choose an axis. The section is fixed to the aircraft while you orbit; crew, carts, trucks and the boarding bridge stay visible.'
+    :expl?'Suspended while you walk inside the cabin. It returns when you step outside.'
+    :A.name+' at '+A.where(v)+'. Showing the aircraft '+keep[S.axis][S.flip?1:0]+'. Reset returns to the camera preset.')}
+$id('cutBtn').addEventListener('click',e=>{e.stopPropagation();setCutPanel($id('cutPanel').hidden)});
+$id('cutClose').addEventListener('click',()=>setCutPanel(false));
+document.querySelectorAll('[data-cutaxis]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const a=b.dataset.cutaxis;MCUT.setAxis(MCUT.S.axis===a?null:a);updateCutUI()}));
+document.querySelectorAll('.cutPos').forEach(el=>el.addEventListener('input',()=>{MCUT.setPos(el.value);updateCutUI()}));
+document.querySelectorAll('[data-cutflip]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();MCUT.flip();updateCutUI()}));
+document.querySelectorAll('[data-cutreset]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();MCUT.reset();updateCutUI()}));
+updateCutUI();
+// Nonintrusive diagnostic API for comparing scenarios and verifying D4R + D1L geometry.
+window.A321XLR_V7={get scenario(){return SCENARIO},choose:chooseMission,rear:Rear,rearTruck,passengerBridge,frontTruck:truck};
+window.__turnaround.MCUT=MCUT;window.__turnaround.selectMode=selectMode;window.__turnaround.lowerInt=lowerInt;window.__turnaround.aircraft=aircraft;
+
 // Optional diagnostic markers (#markers in the URL): explore collision boxes and live hand targets. Hidden otherwise.
 if(DIAG){
   const lm=new THREE.LineBasicMaterial({color:'#ff00ff',depthTest:false,transparent:true,opacity:.7});
   for(const b of EXPL.boxes){const g=new THREE.EdgesGeometry(new THREE.BoxGeometry(b.x1-b.x0,.04,b.z1-b.z0));const l=new THREE.LineSegments(g,lm);l.position.set((b.x0+b.x1)/2,FL+.03,(b.z0+b.z1)/2);l.renderOrder=9;diagG.add(l)}
   const hm=new THREE.MeshBasicMaterial({color:'#ffd400',depthTest:false}),dots=crew.flatMap(()=>[0,1].map(()=>{const m=new THREE.Mesh(sphGeo(.018,10,8),hm);m.renderOrder=9;diagG.add(m);return m}));
-  (function tick(){crew.forEach((c,i)=>['L','R'].forEach((S,k)=>{const h=c.hands[S],m=dots[i*2+k];m.visible=!!h;if(h)m.position.copy(h.get())}));requestAnimationFrame(tick)})();
+  (function tick(){crew.forEach((c,i)=>['L','R'].forEach((S,k)=>{const h=c.hands[S],m=dots[i*2+k];m.visible=!!h;if(h)View.point(h,c,m.position)}));requestAnimationFrame(tick)})();
 }
 // Exterior controls work without modifier keys or a mouse wheel.
 for(const [id,tool] of [['navOrbit','orbit'],['navPan','pan']])$id(id).addEventListener('click',()=>{
