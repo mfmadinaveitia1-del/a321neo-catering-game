@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1622">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="A321XLR catering simulation: forward D1R and aft D4R galleys, simultaneous high-lift trucks, D1L passenger boarding bridge, free exploration. Seekable timeline, works offline.">
-<title>A321XLR Catering Turnaround · V8 (step 2: cutaway and mode menu)</title>
+<title>A321XLR Catering Turnaround · V8 (step 4: photorealistic pass)</title>
 <style>
 :root{color-scheme:dark;--g:rgba(10,20,32,.42);--g2:rgba(10,20,32,.74);--line:rgba(190,230,245,.2);--text:#f1f7fa;--muted:#b4c8d4;--cyan:#6fe3f2;--green:#6ff0b0;--amber:#ffc65c;--red:#ff8a78}
 *{box-sizing:border-box}
@@ -368,6 +369,12 @@ body.clean #rearStatus{display:none}
 
 </script>
 <script>
+// =============================================================================
+// V8 STEP 4 (from step 3 Galleys) · PHOTOREALISTIC VISUAL PASS. Render layer only: every addition sits on the view side of
+// the SIM / View.sync() boundary. One analytic sky drives the dome, the reflection cube, the fog and the key light; fixed
+// interior furnishings sample a cabin cube; all detail maps are seeded procedural canvases (no external assets).
+// Verified against step 3: identical snapshot()/Rear traces for D1R, D4R and dual mode, including seek, camera and cutaway changes.
+// =============================================================================
 (function(){
 "use strict";
 const CUT_HIDE=[],CUT_CLIP=[],EXT_FIT=[],LAV_DEFS=[];
@@ -377,32 +384,48 @@ const $=id=>document.getElementById(id);
 // ---------- Reference dimensions (metres). x: nose -22.255 → tail +22.255. Starboard = -z. ----------
 const CY=3.86,FL=3.410,R0=1.975,DOORX=[-17.25,14.5],DOORHALF=.405,PI=Math.PI,D3X=4.75,LOBE=1.096,YS=a=>{const q=Math.sin(a),t=Math.max(0,Math.min(1,-q/.24));return q-(LOBE-1)*t*t*(3-2*t)};
 const scene=new THREE.Scene();
-{const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#4f86bd');gr.addColorStop(.55,'#a9c6de');gr.addColorStop(1,'#d7e2ea');g.fillStyle=gr;g.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t}
-scene.fog=new THREE.Fog('#c3d2dd',120,330);
+scene.fog=new THREE.Fog('#b4c4d0',140,360);
 const camera=new THREE.PerspectiveCamera(44,innerWidth/innerHeight,.035,420);
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false})}catch(e){$('boot').innerHTML='<h2>WebGL unavailable</h2><p>Enable hardware acceleration, then reopen this file in a recent browser.</p>';throw e}
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.35:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;document.body.prepend(renderer.domElement);
-const hemi=new THREE.HemisphereLight(0xe2efff,0x555c68,1.15);scene.add(hemi);const cabinLights=[],galleyLights=[],deckLights=[];
-// Environment: a small procedural sky/apron equirectangular map, pre-filtered once into a cube. Many materials
-// here already declare envMapIntensity (clearcoat paint, the glazing, brushed metal) but had no environment to
-// sample, so glass read as flat black and polished metal as flat grey. One 256x128 source and a single PMREM
-// pass gives every reflective surface something to reflect, at the cost of one small cube texture and no extra
-// draw calls. Done at this point so later materials inherit it through scene.environment.
-{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
- const sky=g.createLinearGradient(0,0,0,64);sky.addColorStop(0,'#5a8fc4');sky.addColorStop(.7,'#b7d0e4');sky.addColorStop(1,'#e4edf3');
- g.fillStyle=sky;g.fillRect(0,0,256,64);
- const gnd=g.createLinearGradient(0,64,0,128);gnd.addColorStop(0,'#b9bfc3');gnd.addColorStop(1,'#7d858b');
- g.fillStyle=gnd;g.fillRect(0,64,256,64);
- g.fillStyle='rgba(255,252,240,.95)';g.beginPath();g.ellipse(70,26,13,9,0,0,7);g.fill();      // sun disc, matching the key light
- g.fillStyle='rgba(255,255,255,.5)';for(const [x,y,r] of [[150,30,16],[182,24,12],[36,40,14],[214,36,11]]){g.beginPath();g.ellipse(x,y,r,r*.45,0,0,7);g.fill()}
- const env=new THREE.CanvasTexture(c);env.mapping=THREE.EquirectangularReflectionMapping;env.colorSpace=THREE.SRGBColorSpace;
- const pm=new THREE.PMREMGenerator(renderer);pm.compileEquirectangularShader();
- scene.environment=pm.fromEquirectangular(env).texture;pm.dispose();env.dispose();}
-{const es=new THREE.Scene(),c=document.createElement('canvas');c.width=8;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3f79b8');gr.addColorStop(.42,'#bcd3e6');gr.addColorStop(.5,'#f2f5f7');gr.addColorStop(.53,'#8d949a');gr.addColorStop(1,'#6f767c');g.fillStyle=gr;g.fillRect(0,0,8,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide})));const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,12,8),new THREE.MeshBasicMaterial({color:'#fffbe8'}));sunDisc.position.set(-20,36,-24);es.add(sunDisc);try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}catch(e){}}
+const hemi=new THREE.HemisphereLight(0xcfe2ff,0x6a6c6e,1.15);scene.add(hemi);const cabinLights=[],galleyLights=[],deckLights=[];
+// ---------- STEP 4 · one apron environment ----------
+// A single analytic sky drives everything the eye compares: the visible dome, the pre-filtered reflection /
+// irradiance cube (scene.environment), the fog colour and the key light. The sun disc in the dome sits exactly
+// on the directional light's axis, so highlights, shadows and the bright spot in reflections agree.
+const SUN_DIR=new THREE.Vector3(-28,55,-34).normalize();
+const SKY=(()=>{
+  const vs='varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}';
+  const fs=`varying vec3 vDir;uniform vec3 uSun;uniform float uHdr;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+  void main(){vec3 d=normalize(vDir);float y=d.y,t=clamp(y,0.,1.);
+    vec3 zen=vec3(.10,.26,.58),mid=vec3(.30,.50,.80),hor=vec3(.66,.76,.84);
+    vec3 c=mix(hor,mid,smoothstep(0.,.20,t));c=mix(c,zen,smoothstep(.12,.85,t));
+    float sd=max(dot(d,uSun),0.);
+    c+=vec3(1.,.90,.74)*(pow(sd,6.)*.10+pow(sd,48.)*.22+pow(sd,400.)*.6);
+    if(y>0.){vec2 p=d.xz/(y+.10)*1.25;float cl=smoothstep(.50,.82,fbm(p)+.18*fbm(p*3.3));c=mix(c,vec3(.96,.97,.98),cl*.5*smoothstep(.015,.22,y));}
+    vec3 gnd=mix(vec3(.30,.31,.32),vec3(.36,.37,.38),smoothstep(-.6,0.,y));     // apron bounce for the reflection cube
+    c=mix(gnd,c,smoothstep(-.012,.004,y));
+    c+=vec3(1.,.95,.86)*smoothstep(.99955,.99985,sd)*mix(6.,90.,uHdr);
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+  const geo=new THREE.SphereGeometry(1,48,24);
+  const make=hdr=>{const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:{uSun:{value:SUN_DIR},uHdr:{value:hdr}},side:THREE.BackSide,depthWrite:false,fog:false}));m.frustumCulled=false;m.renderOrder=-100;m.name='sky';return m};
+  const dome=make(0);scene.add(dome);
+  scene.background=new THREE.Color('#aebfcc');
+  try{const es=new THREE.Scene(),e=make(1);e.scale.setScalar(40);es.add(e);
+    // In the cube the dome is real geometry around the origin (the projective trick above is view-independent, so it renders correctly per face).
+    const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.015).texture;pm.dispose();e.material.dispose()}catch(err){}
+  return{dome};
+})();
 const sun=new THREE.DirectionalLight(0xfff1d6,2.5);sun.position.set(-28,55,-34);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<800?1024:2048,innerWidth<800?1024:2048);sun.shadow.radius=3;Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:160});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
 
 const mat=(c,m=0,r=.6)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const white=new THREE.MeshPhysicalMaterial({color:'#eef2f4',metalness:.12,roughness:.34,clearcoat:.55,clearcoatRoughness:.2}),belly=mat('#cfd8de',.15,.4),navy=mat('#14304a',.3,.45),accent=mat('#b3262e',.1,.5),metal=mat('#9aaab3',.75,.3),dark=mat('#141c24',.2,.6),rubber=mat('#15191d',0,.9),teal=mat('#31baac',.3),yellow=mat('#f3bc47',0,.7),orange=mat('#ef6a2a',0,.7);
+const white=new THREE.MeshPhysicalMaterial({color:'#eef1f2',metalness:0,roughness:.42,clearcoat:.7,clearcoatRoughness:.1}),belly=mat('#c9d1d6',.05,.42),navy=mat('#14304a',.3,.45),accent=mat('#b3262e',.1,.5),metal=mat('#9aaab3',.75,.3),dark=mat('#141c24',.2,.6),rubber=mat('#15191d',0,.9),teal=mat('#31baac',.3),yellow=mat('#f3bc47',0,.7),orange=mat('#ef6a2a',0,.7);
 const green=mat('#0c5b3d',.25,.38),green2=mat('#083f2b',.3,.4),wingM=mat('#c3ccd2',.3,.4);
 const glassExt=new THREE.MeshPhysicalMaterial({color:'#0d1820',metalness:.2,roughness:.06,clearcoat:1,clearcoatRoughness:.04}),glassCock=new THREE.MeshPhysicalMaterial({color:'#101d27',metalness:.25,roughness:.03,clearcoat:1,clearcoatRoughness:.02});glassExt.envMapIntensity=glassCock.envMapIntensity=1.5;
 const ivory=mat('#ebe6dc',.03,.62),ivory2=mat('#d9d3c6',.05,.6),trim=mat('#aeb8be',.5,.35),carpet=mat('#1c2a44',0,.97),carpet2=mat('#263a5e',0,.95),vinyl=mat('#59636b',.1,.7);
@@ -421,13 +444,103 @@ function cylinder(r1,r2,l,m,x,y,z,parent=aircraft,seg=32){const k=[r1,r2,l,seg].
 function rounded(w,h,d,r,m,x,y,z,parent=lowerInt){const key=[w,h,d,r].join(',');let g=roundCache.get(key);if(!g){const sh=new THREE.Shape();sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,w/2-r,h/2);sh.lineTo(-w/2+r,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:5});g.translate(0,0,-d/2);roundCache.set(key,g)}return mesh(g,m,x,y,z,parent)}
 function plaque(text,w,h,x,y,z,rot=0,parent=lowerInt,bg='#e6e9e5',fg='#243e52'){const c=document.createElement('canvas');c.width=512;c.height=Math.max(32,Math.round(512*h/w));const ct=c.getContext('2d');ct.fillStyle=bg;ct.fillRect(0,0,c.width,c.height);ct.fillStyle=fg;ct.font='bold '+Math.round(c.height*.58)+'px Arial';ct.textAlign='center';ct.textBaseline='middle';ct.fillText(text,256,c.height/2,490);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.7}));o.position.set(x,y,z);o.rotation.y=rot;parent.add(o);return o}
 
+// ---------- STEP 4 · photoreal kit: seeded procedural maps (colour maps are sRGB; roughness and normal maps are data) ----------
+const PXT=[];
+const PX=(()=>{
+  const rng=seed=>{let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}};
+  const cv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});if(draw)draw(g,w,h);return c};
+  const tex=(c,o={})=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.rep)t.repeat.set(o.rep[0],o.rep[1]);if(o.srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=o.aniso||4;PXT.push(t);return t};
+  // Tangent-space normal map from a greyscale height canvas (Sobel, wrapped so the tile repeats without a seam).
+  const normal=(hc,k=2)=>{const w=hc.width,h=hc.height,src=hc.getContext('2d').getImageData(0,0,w,h).data,out=cv(w,h),g=out.getContext('2d'),im=g.createImageData(w,h),d=im.data;
+    const H=(x,y)=>src[(((y+h)%h)*w+((x+w)%w))*4];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x+1,y-1)+2*H(x+1,y)+H(x+1,y+1)-H(x-1,y-1)-2*H(x-1,y)-H(x-1,y+1))/1020*k,dy=(H(x-1,y+1)+2*H(x,y+1)+H(x+1,y+1)-H(x-1,y-1)-2*H(x,y-1)-H(x+1,y-1))/1020*k,l=1/Math.hypot(dx,dy,1),i=(y*w+x)*4;
+      d[i]=(-dx*l*.5+.5)*255;d[i+1]=(dy*l*.5+.5)*255;d[i+2]=(l*.5+.5)*255;d[i+3]=255}
+    g.putImageData(im,0,0);return out};
+  // Draw a feature at the nine wrapped offsets so anything crossing the tile edge continues on the far side.
+  const wrap=(g,S,fn)=>{for(const ox of [-S,0,S])for(const oy of [-S,0,S]){g.save();g.translate(ox,oy);fn();g.restore()}};
+  const blur=(g,px)=>{try{g.filter='blur('+px+'px)'}catch(e){}};
+  return{rng,cv,tex,normal,wrap,blur};
+})();
+// Apron concrete: one 15 m tile holding four 7.5 m slabs — sealed joints, repaired cracks, subdued aggregate, broom finish.
+const APRON=(()=>{const S=1024,r=PX.rng(4101),W=(g,fn)=>PX.wrap(g,S,fn);
+  const cracks=[];
+  const blot=[];for(let k=0;k<46;k++)blot.push([r()*S,r()*S,30+r()*150,r(),r()]);
+  const path=(g,p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))};
+  const joints=(g,wd,st)=>{g.strokeStyle=st;g.lineWidth=wd;for(const q of [0,S/2,S]){g.beginPath();g.moveTo(q,0);g.lineTo(q,S);g.stroke();g.beginPath();g.moveTo(0,q);g.lineTo(S,q);g.stroke()}};
+  const alb=PX.cv(S,S,g=>{const tones=['#8e9193','#888b8d','#929597','#8a8d90'];
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=tones[i*2+j];g.fillRect(i*S/2,j*S/2,S/2,S/2)}
+    for(const [x,y,rad,t,u] of blot)W(g,()=>{const gr=g.createRadialGradient(x,y,0,x,y,rad),c=t<.55?'38,40,42':'208,206,200';gr.addColorStop(0,`rgba(${c},${.04+.07*u})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)});
+    for(let k=0;k<90000;k++){const v=100+r()*90|0;g.fillStyle=`rgba(${v},${v+1},${v+2},${(.10+r()*.22).toFixed(2)})`;g.fillRect(r()*S,r()*S,1+r()*1.6,1+r()*1.6)}
+    for(let k=0;k<2600;k++){g.fillStyle=`rgba(40,42,45,${(.15+r()*.3).toFixed(2)})`;g.fillRect(r()*S,r()*S,1.5,1.5)}
+    g.globalAlpha=.045;for(let k=0;k<1400;k++){g.fillStyle=r()<.5?'#fff':'#000';g.fillRect(r()*S,r()*S,30+r()*90,1)}g.globalAlpha=1;
+    joints(g,10,'rgba(176,177,174,.5)');joints(g,5,'#3a3f42');
+    for(const p of cracks)W(g,()=>{g.lineJoin='round';path(g,p);g.strokeStyle='rgba(58,60,62,.35)';g.lineWidth=7;g.stroke();path(g,p);g.strokeStyle='#2b2e30';g.lineWidth=3.2;g.stroke()})});
+  const hgt=PX.cv(S,S,g=>{g.fillStyle='#808080';g.fillRect(0,0,S,S);const q=PX.rng(77);for(let k=0;k<60000;k++){const v=96+q()*64|0;g.fillStyle=`rgba(${v},${v},${v},.5)`;g.fillRect(q()*S,q()*S,2,2)}
+    joints(g,7,'#2c2c2c');for(const p of cracks)W(g,()=>{path(g,p);g.strokeStyle='#a6a6a6';g.lineWidth=3.5;g.stroke()})});
+  const rgh=PX.cv(S,S,g=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,S,S);const q=PX.rng(78);for(let k=0;k<20000;k++){const v=205+q()*50|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(q()*S,q()*S,2,2)}
+    for(const [x,y,rad,t] of blot)if(t<.55)W(g,()=>{const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(150,150,150,.45)');gr.addColorStop(1,'rgba(150,150,150,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)});
+    joints(g,5,'#8a8a8a');for(const p of cracks)W(g,()=>{path(g,p);g.strokeStyle='#6c6c6c';g.lineWidth=3.2;g.stroke()})});
+  const o={rep:[40,40],aniso:8};return{map:PX.tex(alb,{...o,srgb:true}),normalMap:PX.tex(PX.normal(hgt,2.4),o),roughnessMap:PX.tex(rgh,o)};
+})();
+// Aircraft paint: a 2.134 m × 1.58 m skin-panel tile (four frame bays). Butt and lap joints, flush rivet rows on the frames.
+const PAINT=(()=>{const S=512,r=PX.rng(5150);
+  const lines=(g,wd,st)=>{g.strokeStyle=st;g.lineWidth=wd;for(const q of [0,S]){g.beginPath();g.moveTo(q,0);g.lineTo(q,S);g.stroke();g.beginPath();g.moveTo(0,q);g.lineTo(S,q);g.stroke()}};
+  const rivets=(g,rad,st)=>{g.fillStyle=st;for(let k=0;k<4;k++){const x=k*S/4;for(let y=8;y<S;y+=16){g.beginPath();g.arc(x+(k?0:7),y,rad,0,7);g.fill();if(!k){g.beginPath();g.arc(S-7,y,rad,0,7);g.fill()}}}
+    for(const y of [9,S-9])for(let x=8;x<S;x+=16){g.beginPath();g.arc(x,y,rad,0,7);g.fill()}};
+  const alb=PX.cv(S,S,g=>{g.fillStyle='#ffffff';g.fillRect(0,0,S,S);
+    for(let k=0;k<26;k++){const x=r()*S,y=r()*S,rad=40+r()*120,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(196,202,206,.10)');gr.addColorStop(1,'rgba(196,202,206,0)');PX.wrap(g,S,()=>{g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)})}
+    lines(g,3,'rgba(120,128,134,.55)');lines(g,1.2,'rgba(70,78,84,.6)');rivets(g,1.1,'rgba(128,136,142,.34)')});
+  const hgt=PX.cv(S,S,g=>{g.fillStyle='#808080';g.fillRect(0,0,S,S);lines(g,3,'#3a3a3a');rivets(g,1.4,'#666')});
+  const rgh=PX.cv(S,S,g=>{g.fillStyle='#b8b8b8';g.fillRect(0,0,S,S);const q=PX.rng(31);for(let k=0;k<160;k++){const v=150+q()*90|0;g.fillStyle=`rgba(${v},${v},${v},.22)`;g.beginPath();g.ellipse(q()*S,q()*S,10+q()*50,5+q()*24,q()*3,0,7);g.fill()}lines(g,3,'#f0f0f0')});
+  return{map:PX.tex(alb,{srgb:true,aniso:8}),normalMap:PX.tex(PX.normal(hgt,1.6),{aniso:8}),roughnessMap:PX.tex(rgh,{aniso:8})};
+})();
+const paintMaps=m=>{m.map=PAINT.map;m.normalMap=PAINT.normalMap;m.normalScale=new THREE.Vector2(.55,.55);m.roughnessMap=PAINT.roughnessMap;return m};
 // ---------- Apron ----------
-{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#878f95';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){const v=120+Math.random()*50|0;g.fillStyle='rgba('+v+','+(v+6)+','+(v+10)+',.25)';g.fillRect(Math.random()*256,Math.random()*256,2,2)}g.strokeStyle='#6a7278';g.lineWidth=3;g.strokeRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(80,80);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const gm=new THREE.MeshStandardMaterial({map:t,roughness:.95});const gnd=mesh(new THREE.PlaneGeometry(600,600),gm,0,0,0,scene);gnd.rotation.x=-PI/2;gnd.castShadow=false}
-const paint=mat('#e8b93a',0,.8),paintR=mat('#c9412f',0,.8),paintW=mat('#e9ecee',0,.8);
-function mark(w,d,m,x,z){const o=box(w,.012,d,m,x,.008,z,scene);o.castShadow=false;return o}
+const MARKS=[];
+{const gm=new THREE.MeshStandardMaterial({color:'#ffffff',map:APRON.map,normalMap:APRON.normalMap,normalScale:new THREE.Vector2(.9,.9),roughnessMap:APRON.roughnessMap,roughness:1,metalness:0});gm.envMapIntensity=.55;
+ const gnd=mesh(new THREE.PlaneGeometry(600,600),gm,0,0,0,scene);gnd.rotation.x=-PI/2;gnd.castShadow=false;gnd.name='apron';
+ // Slab-by-slab tone (one texel per 7.5 m slab, aligned with the joints) and broad weathering break up the repeat in wide shots.
+ const r=PX.rng(606),N=80,d=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){const t=r(),a=r();d[i*4]=d[i*4+1]=d[i*4+2]=t<.6?30:225;d[i*4+3]=a<.14?8+r()*13:r()*7}
+ const st=new THREE.DataTexture(d,N,N);st.magFilter=st.minFilter=THREE.NearestFilter;st.colorSpace=THREE.SRGBColorSpace;st.needsUpdate=true;
+ const over=(t,y,ord)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));o.rotation.x=-PI/2;o.position.y=y;o.receiveShadow=true;o.renderOrder=ord;o.material.envMapIntensity=.3;scene.add(o);return o};
+ over(st,.0012,-6);
+ const wt=PX.tex(PX.cv(512,512,(g,w,h)=>{const q=PX.rng(909);for(let k=0;k<150;k++){const x=q()*w,y=q()*h,rad=10+q()*70,dk=q()<.62,gr=g.createRadialGradient(x,y,0,x,y,rad),c=dk?'24,25,27':'226,224,216';gr.addColorStop(0,`rgba(${c},${(.05+q()*.12).toFixed(2)})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)}}),{srgb:true});
+ wt.wrapS=wt.wrapT=THREE.MirroredRepeatWrapping;wt.repeat.set(2,2);over(wt,.0018,-5)}
+const paint=mat('#dfb02f',0,.78),paintR=mat('#b93a2b',0,.78),paintW=mat('#dfe2e3',0,.78);
+function mark(w,d,m,x,z){const o=box(w,.012,d,m,x,.008,z,scene);o.castShadow=false;MARKS.push([w,d,x,z]);return o}
 mark(70,.18,paint,-8,0);mark(3.2,.25,paint,-17.2,0);
 for(const xd of DOORX){mark(3.2,.16,paint,xd,-2.42);mark(3.2,.1,paintR,xd,-1.95);for(const s of [-1,1])for(let z=-9.6;z<-2.6;z+=1)mark(.1,.55,paintW,xd+s*1.6,z)}
 for(const [x,z] of [[-1,-19],[-1,19],[-9.8,-5.75],[-9.8,5.75],[22.8,0],[-23,0]]){const c=cylinder(.03,.17,.55,orange,x,.28,z,scene,12);box(.36,.03,.36,orange,x,.015,z,scene)}
+// ---------- STEP 4 · apron wear: rubber on the lead-in line and gear tracks, fluid stains, chipped stand markings ----------
+{const dm=(t,c,op)=>{const m=new THREE.MeshStandardMaterial({map:t,color:c,transparent:true,opacity:op,depthWrite:false,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.envMapIntensity=.4;return m};
+ const streak=PX.tex(PX.cv(512,64,(g,w,h)=>{const q=PX.rng(321);for(let k=0;k<46;k++){const y=4+q()*(h-8),x0=q()*w*.6,len=w*(.2+q()*.7),gr=g.createLinearGradient(x0,0,x0+len,0),a=(.10+q()*.3).toFixed(2);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.25,`rgba(255,255,255,${a})`);gr.addColorStop(.8,`rgba(255,255,255,${a})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x0,y,len,1.5+q()*5)}
+   const e=g.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(0,0,0,1)');e.addColorStop(.18,'rgba(0,0,0,0)');e.addColorStop(.82,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=e;g.fillRect(0,0,w,h)}),{srgb:true});
+ const stain=PX.tex(PX.cv(256,256,(g,w,h)=>{const q=PX.rng(654);for(let k=0;k<38;k++){const a=q()*6.28,d=q()*q()*70,x=w/2+Math.cos(a)*d,y=h/2+Math.sin(a)*d,rad=12+q()*46,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,`rgba(255,255,255,${(.12+q()*.25).toFixed(2)})`);gr.addColorStop(.7,'rgba(255,255,255,.05)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)}}),{srgb:true});
+ const chip=PX.tex(PX.cv(64,64,(g,w,h)=>{const q=PX.rng(987);g.fillStyle='#fff';for(let k=0;k<9;k++){g.beginPath();g.ellipse(32+(q()-.5)*26,32+(q()-.5)*26,5+q()*11,4+q()*9,q()*3,0,7);g.fill()}}),{srgb:true});
+ const rubberM=dm(streak,'#17181a',.42),stainM=dm(stain,'#1d1e20',.34),stainL=dm(stain,'#2a2520',.26);
+ // Sealed cracks: a few unique runs across the stand instead of a pattern baked into the repeating slab tile.
+ const crackT=k=>PX.tex(PX.cv(512,128,(g,w,h)=>{const q=PX.rng(1300+k);let x=6,y=h/2,a=0;const p=[[x,y]];while(x<w-8){a=a*.6+(q()-.5)*1.3;x+=14+q()*10;y=Math.min(h-14,Math.max(14,y+Math.sin(a)*13));p.push([x,y])}
+   g.lineJoin=g.lineCap='round';const st=(wd,c)=>{g.beginPath();p.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.lineWidth=wd;g.strokeStyle=c;g.stroke()};st(6,'rgba(255,255,255,.14)');st(2.4,'rgba(255,255,255,.9)')}),{srgb:true});
+ const crackM=[0,1,2].map(k=>{const m=dm(crackT(k),'#2c2e30',.6);m.roughness=.45;return m});
+ const lay=(m,w,d,x,z,rot=0,y=.0026)=>{const o=new THREE.Mesh(cachedGeoA(w,d),m);o.rotation.set(-PI/2,0,rot);o.position.set(x,y,z);o.receiveShadow=true;o.renderOrder=-3;o.name='apron wear';scene.add(o);return o};
+ function cachedGeoA(w,d){const k=w+'x'+d;return (cachedGeoA.c||(cachedGeoA.c=new Map())).get(k)||(cachedGeoA.c.set(k,new THREE.PlaneGeometry(w,d)),cachedGeoA.c.get(k))}
+ // Aircraft arrives along the lead-in line from the tail end: nose-gear rubber on the centreline, main-gear tracks either side.
+ lay(rubberM,34,.62,-.2,0);for(const z of [-3.795,3.795])lay(rubberM,27,1.25,13.2,z);
+ // Catering trucks back in square to D1R and D4R: tyre scuffs on both approach paths (starboard side only).
+ for(const xd of DOORX)for(const dx of [-1.05,1.05])lay(rubberM,9.5,.5,xd+dx,-9.9,PI/2,.0024);
+ // Drips and wash-down marks: under each engine and the APU, at the nose gear, at the two service positions.
+ for(const z of [-5.75,5.75]){lay(stainM,3.6,3.0,-6.4,z);lay(stainL,2.2,1.8,-4.6,z+.4)}
+ lay(stainM,2.4,2.0,-16.7,.35);lay(stainL,2.6,2.2,20.6,.2);lay(stainL,2.8,2.4,-.6,-3.9);lay(stainL,2.8,2.4,-.2,3.7);
+ for(const xd of DOORX){lay(stainM,2.8,2.4,xd+.3,-6.6);lay(stainL,3.4,2.2,xd-.4,-12.4)}
+ {const q=PX.rng(77001);for(let k=0;k<16;k++){const x=-34+q()*62,z=(q()<.5?-1:1)*(2.6+q()*17),len=3+q()*5;if(x<-24&&z<-24)continue;lay(crackM[k%3],len,len/5.5,x,z,q()*PI,.0022)}}
+ // Worn paint: concrete showing through the stand markings, densest at the edges and where vehicles cross.
+ const q=PX.rng(2468),list=[];
+ for(const [w,d,x,z] of MARKS){const n=Math.min(260,Math.max(3,Math.round(w*d*26)));for(let k=0;k<n;k++){const u=q()-.5,e=q()<.7?(q()<.5?-1:1)*(.5-q()*q()*.25):(q()-.5),lw=w>d;
+   list.push([x+(lw?u*w:e*w),z+(lw?e*d:u*d),.035+q()*q()*.16,q()*6.28])}}
+ const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),dm(chip,'#84878a',.92),list.length),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P3=new THREE.Vector3(),S3=new THREE.Vector3();
+ list.forEach(([x,z,s,a],i)=>{E.set(-PI/2,0,a);Q.setFromEuler(E);M4.compose(P3.set(x,.0146,z),Q,S3.set(s*(1+q()),s,1));im.setMatrixAt(i,M4)});
+ im.receiveShadow=true;im.renderOrder=-2;im.name='marking wear';im.material.polygonOffsetFactor=-3;scene.add(im)}
+
 
 // ---------- Blended dual-lobe loft: 3.950 m wide × 4.140 m high ----------
 // Upper circular arc and vertically offset lower circular arc share a C1 blend.
@@ -464,7 +577,7 @@ function skinNormals(g,angles){
 }
 const NA=192,XS=(()=>{const must=ST.map(s=>s[0]);for(const d of DOORX)must.push(d-DOORHALF,d+DOORHALF);const xs=[...must];for(let x=-22.23;x<22.2;x+=(x<-18.3?.028:x<-15.5?.065:.18))if(must.every(m=>Math.abs(m-x)>(x<-18.3?.009:.025)))xs.push(x);return xs.sort((a,b)=>a-b)})();
 const inDoor=(xm,j)=>DOORX.some(d=>Math.abs(xm-d)<DOORHALF)&&((j>=72&&j<104)||j>=184||j<24);
-function skin(j0,j1,m,parent){const v=[],idx=[],angles=[],n=j1-j0;for(const x of XS){const [r,cy]=ringAt(x);for(let j=j0;j<=j1;j++){const a=j/NA*2*PI;v.push(x,cy+r*YS(a),r*Math.cos(a));angles.push(a)}}for(let i=0;i<XS.length-1;i++){const xm=(XS[i]+XS[i+1])/2;for(let j=0;j<n;j++){if(inDoor(xm,j0+j))continue;const a=i*(n+1)+j,b=a+n+1;idx.push(a,b,a+1,b,b+1,a+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);skinNormals(g,angles);const mm=m.clone();mm.side=THREE.DoubleSide;const o=mesh(g,mm,0,0,0,parent);o.name='Continuous fuselage skin';return o}
+function skin(j0,j1,m,parent){const v=[],idx=[],angles=[],uv=[],n=j1-j0;for(const x of XS){const [r,cy]=ringAt(x);for(let j=j0;j<=j1;j++){const a=j/NA*2*PI;v.push(x,cy+r*YS(a),r*Math.cos(a));angles.push(a);uv.push((x+16.255)/2.1336,j/NA*8)}}for(let i=0;i<XS.length-1;i++){const xm=(XS[i]+XS[i+1])/2;for(let j=0;j<n;j++){if(inDoor(xm,j0+j))continue;const a=i*(n+1)+j,b=a+n+1;idx.push(a,b,a+1,b,b+1,a+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);skinNormals(g,angles);const mm=paintMaps(m.clone());mm.side=THREE.DoubleSide;const o=mesh(g,mm,0,0,0,parent);o.name='Continuous fuselage skin';return o}
 function arcPanel(x0,x1,a0,a1,off,m,parent,nx=4,na=10){const v=[],idx=[];for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,[r,cy]=ringAt(x);for(let j=0;j<=na;j++){const a=(a0+(a1-a0)*j/na)*PI/180;v.push(x,cy+(r+off)*YS(a),(r+off)*Math.cos(a))}}for(let i=0;i<nx;i++)for(let j=0;j<na;j++){const p=i*(na+1)+j,q=p+na+1;idx.push(p,q,p+1,q,q+1,p+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();const mm=m.clone();mm.side=THREE.DoubleSide;return mesh(g,mm,0,0,0,parent)}
 skin(96,192,belly,aircraft);skin(0,96,white,shellGroup);
 // Doors: 0.81 m wide plug doors that move out and slide forward. Starboard (service) doors are animated.
@@ -524,8 +637,9 @@ function hullWindow(s,halfD,halfA,off,round=.40,nring=3,nseg=36){
 }
 {const [r0]=ringAt(0),hA=.165/r0,hD=.112;                       // 0.33 m tall × 0.224 m wide, the A320 frame window
  const winSeal=mat('#3f484e',.25,.55),winGlass=glassExt.clone();winGlass.side=THREE.DoubleSide;winSeal.side=THREE.DoubleSide;
- for(const s of [-1,1]){const sealG=hullWindow(s,hD+.017,hA+.0095,.005),glassG=hullWindow(s,hD,hA,.0018);
-  for(const x of WINX){const a=mesh(sealG,winSeal,x,0,0,shellGroup),b=mesh(glassG,winGlass,x,0,0,shellGroup);a.castShadow=b.castShadow=false;a.receiveShadow=b.receiveShadow=false}}}
+ const winFair=mat('#cfd5d9',.05,.4);winFair.side=THREE.DoubleSide;winGlass.envMapIntensity=1.8;
+ for(const s of [-1,1]){const fairG=hullWindow(s,hD+.03,hA+.0165,.0026),sealG=hullWindow(s,hD+.014,hA+.008,.0042),glassG=hullWindow(s,hD,hA,.0058);
+  for(const x of WINX){const f=mesh(fairG,winFair,x,0,0,shellGroup),a=mesh(sealG,winSeal,x,0,0,shellGroup),b=mesh(glassG,winGlass,x,0,0,shellGroup);f.castShadow=a.castShadow=b.castShadow=false;a.receiveShadow=b.receiveShadow=false}}}
 const fair=mesh(new THREE.SphereGeometry(1,28,14),belly,-3.3,CY-1.5,0);fair.scale.set(5.6,.72,2.05);
 // XLR: fairing extended aft around the rear centre tank (RCT) bay.
 const fair2=mesh(new THREE.SphereGeometry(1,28,14),belly,2.3,CY-1.6,0);fair2.scale.set(4.3,.56,1.8);
@@ -534,7 +648,11 @@ const fair2=mesh(new THREE.SphereGeometry(1,28,14),belly,2.3,CY-1.6,0);fair2.sca
 function plate(points,depth=.14){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2,steps:1})}
 const wingG=plate([[-6.7,1.7],[-4.2,6.4],[1.35,17.3],[2.85,17.3],[-.25,6.4],[.5,1.7]],.26),stabG=plate([[16.5,.6],[19.7,6.22],[20.9,6.22],[20.6,.6]],.12),sharkG=plate([[1.4,0],[2.85,0],[3.85,2.4],[3.42,2.4],[2.3,1.0]],.07),canoeG=new THREE.SphereGeometry(1,16,10);
 const fanM=mat('#0b0d10',0,.95);fanM.envMapIntensity=.1;
-let nacG,inG;const bladeM=mat('#3a4046',.7,.35);const nacM=green.clone(),inM=mat('#8f9aa2',.6,.35);nacM.side=inM.side=THREE.DoubleSide;
+let nacG,inG;const bladeM=mat('#4d555c',.92,.3);const nacM=green.clone(),inM=mat('#8f9aa2',.75,.3);
+const lipM=mat('#e3e7e9',1,.13);lipM.envMapIntensity=1.25;
+const spinM=mat('#ffffff',.6,.3);spinM.map=PX.tex(PX.cv(128,128,(g,w,h)=>{g.fillStyle='#30363b';g.fillRect(0,0,w,h);g.strokeStyle='#f1f3f4';g.lineWidth=13;for(const o of [-w,0,w]){g.beginPath();g.moveTo(o,h*.95);g.lineTo(o+w*.8,h*.25);g.stroke()}}),{srgb:true});
+{const S=256,lines=(g,st,wd)=>{g.strokeStyle=st;g.lineWidth=wd;for(const v of [.1,.42,.78]){g.beginPath();g.moveTo(0,S*v);g.lineTo(S,S*v);g.stroke()}for(const u of [.25,.75]){g.beginPath();g.moveTo(S*u,S*.1);g.lineTo(S*u,S*.78);g.stroke()}};
+ nacM.normalMap=PX.tex(PX.normal(PX.cv(S,S,g=>{g.fillStyle='#808080';g.fillRect(0,0,S,S);lines(g,'#303030',2.2)}),1.8));nacM.normalScale=new THREE.Vector2(.7,.7);nacM.roughness=.3;}nacM.side=inM.side=THREE.DoubleSide;
 for(const s of [-1,1]){const dih=.089;
 mesh(wingLoftGeo(s,dih),wingM,0,0,0);
 const sh=mesh(sharkG,green,0,4.27,s*17.3-.035);sh.rotation.x=s*.26;
@@ -543,16 +661,17 @@ for(let k=0;k<4;k++){const f=mesh(canoeG,wingM,[-.2,-.4,.5,1.35][k],2.58+(4+k*3.
 // Geared-turbofan nacelle: ~2.2 m diameter, centred 5.75 m off the centreline.
 // High-bypass nacelle, ~2.46 m maximum diameter and 3.5 m long: lathed cowl with a rounded inlet lip, inlet duct, fan, spinner, bypass exit and core nozzle.
 const ex=-7.0,ey=1.78,ez=s*5.75,LV=q=>q.map(([r,y])=>new THREE.Vector2(r,y));nacG=nacG||new THREE.LatheGeometry(LV([[.8,-1.75],[.9,-1.4],[1.06,-.8],[1.19,-.1],[1.23,.5],[1.21,1.0],[1.15,1.4],[1.07,1.65],[1.0,1.75]]),112);inG=inG||new THREE.LatheGeometry(LV([[1.0,1.75],[.95,1.66],[.93,1.4],[.95,1.0],[.96,.6]]),112);
-const nac=mesh(nacG,nacM,ex,ey,ez);nac.rotation.z=PI/2;const inl=mesh(inG,inM,ex,ey,ez);inl.rotation.z=PI/2;inl.castShadow=false;const lip=mesh(new THREE.TorusGeometry(1.0,.05,16,112),metal,ex-1.74,ey,ez);lip.rotation.y=PI/2;
-const fan=cylinder(.96,.96,.05,fanM,ex-.95,ey,ez,aircraft,72);fan.rotation.z=PI/2;const spin=cylinder(.02,.3,.55,metal,ex-1.25,ey,ez,aircraft,24);spin.rotation.z=PI/2;for(let k=0;k<22;k++){const a=k*PI/11;const blade=box(.025,.68,.27,bladeM,ex-1.0,ey+Math.cos(a)*.62,ez+Math.sin(a)*.62);blade.rotation.set(a,.95,0)}
+const nac=mesh(nacG,nacM,ex,ey,ez);nac.rotation.z=PI/2;const inl=mesh(inG,inM,ex,ey,ez);inl.rotation.z=PI/2;inl.castShadow=false;const lip=mesh(new THREE.TorusGeometry(1.0,.05,16,112),lipM,ex-1.74,ey,ez);lip.rotation.y=PI/2;
+const fan=cylinder(.96,.96,.05,fanM,ex-.95,ey,ez,aircraft,72);fan.rotation.z=PI/2;const spin=cylinder(.02,.3,.55,spinM,ex-1.25,ey,ez,aircraft,24);spin.rotation.z=PI/2;for(let k=0;k<22;k++){const a=k*PI/11;const blade=box(.025,.68,.27,bladeM,ex-1.0,ey+Math.cos(a)*.62,ez+Math.sin(a)*.62);blade.rotation.set(a,.95,0)}
 const byp=cylinder(.79,.79,.04,fanM,ex+1.74,ey,ez,aircraft,40);byp.rotation.z=PI/2;
 const noz=cylinder(.62,.44,1.0,metal,ex+2.2,ey,ez,aircraft,32);noz.rotation.z=PI/2;const plug=cylinder(.3,.04,.8,dark,ex+3.05,ey,ez,aircraft,20);plug.rotation.z=PI/2;
 const py=box(4.3,.62,.3,wingM,ex+1.75,ey+1.2,ez);py.rotation.z=-.06;const pf=box(1.6,.3,.26,wingM,ex-.2,ey+1.22,ez);pf.rotation.z=.2}
-mesh(plate([[14.2,CY+1.7],[18.6,11.7],[20.5,11.7],[21.0,CY+1.2]]),green,0,0,-.07,tailGroup);
+mesh(plate([[14.2,CY+1.86],[18.6,11.7],[20.5,11.7],[21.0,CY+1.2]]),green,0,0,-.07,tailGroup);
+const oleoM=mat('#f0f2f3',1,.1);oleoM.envMapIntensity=1.1;
 // Gear: wheelbase 16.91 m, track 7.59 m.
 // Landing gear: twin-wheel nose leg with drag strut and doors; twin-wheel main legs (0.93 m wheel spacing) with side stays, torque links and leg doors.
 for(const [x,z,r,len,ww,sp] of [[-17.2,0,.38,1.3,.2,.5],[-.3,-3.795,.585,2.28,.42,.93],[-.3,3.795,.585,2.28,.42,.93]]){const main=z!==0,q=Math.sign(z);
- cylinder(main?.1:.07,main?.13:.09,len,metal,x,r+len/2,z,aircraft,16);cylinder(main?.075:.05,main?.075:.05,len*.45,trim,x,r+len*.22,z,aircraft,14);const ax=cylinder(.06,.06,sp+ww*.6,metal,x,r,z,aircraft,12);ax.rotation.x=PI/2;
+ cylinder(main?.1:.07,main?.13:.09,len,metal,x,r+len/2,z,aircraft,16);cylinder(main?.075:.05,main?.075:.05,len*.45,oleoM,x,r+len*.22,z,aircraft,14);const ax=cylinder(.06,.06,sp+ww*.6,metal,x,r,z,aircraft,12);ax.rotation.x=PI/2;
  for(const a of [-sp/2,sp/2]){const wh=mesh(tireGeo(r,ww),rubber,x,r,z+a,aircraft);wh.rotation.x=PI/2;const sh=cylinder(r*.86,r*.86,ww+.02,rubber,x,r,z+a,aircraft,32);sh.rotation.x=PI/2;const hub=cylinder(r*.5,r*.5,ww+.03,metal,x,r,z+a,aircraft,20);hub.rotation.x=PI/2;const cap=cylinder(r*.16,r*.16,ww+.06,trim,x,r,z+a,aircraft,12);cap.rotation.x=PI/2}
  beam([x+.02,r+.12,z],[x+.3,r+.5,z],.03,trim,aircraft);beam([x+.3,r+.5,z],[x+.04,r+.9,z],.03,trim,aircraft);
  if(main){beam([x,r+1.15,z],[x,2.72,z-q*1.5],.055,metal,aircraft);beam([x,r+1.9,z],[x-.9,2.9,z],.04,metal,aircraft);const d=box(.9,1.35,.03,white,x,r+1.5,z+q*.2);d.rotation.x=-q*.06}
@@ -561,12 +680,78 @@ for(const s of [-1,1])for(const x of [-10.5,7.5]){const cargo=arcPanel(x-.9,x+.9
 EXT_FIT.push(mesh(plate([[-1,0],[-.6,.5],[.1,.5],[.6,0]],.05),white,-8,CY+R0-.03,-.025),mesh(plate([[-.3,0],[-.1,.3],[.15,.3],[.3,0]],.04),white,6,CY+R0-.03,-.02));mesh(plate([[-.3,0],[-.15,-.32],[.1,-.32],[.3,0]],.04),white,-12,CY-R0*LOBE+.03,-.02);
 const glow=(c,x,y,z,r=.07)=>{const o=mesh(new THREE.SphereGeometry(r,12,8),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:3}),x,y,z);o.castShadow=false;return o};glow('#ff2a2a',1.5,4.3,17.32);glow('#2aff5a',1.5,4.3,-17.32);EXT_FIT.push(glow('#ff3030',-2,CY+R0+.05,0,.09));EXT_FIT.push(glow('#ff3030',-4,1.605,0,.09));EXT_FIT.push(glow('#ffffff',22.3,CY+.975,0,.05));glow('#fff6dc',-17.36,1.18,0,.05);
 
+// ---------- STEP 4 · exterior detail: radome joint, door gaps and sill plates, engine finishes, gear hardware, service-area weathering ----------
+{const gapM=mat('#2b3338',.2,.6),bareM=mat('#b4bcc1',.85,.34),diverterM=mat('#cfd3d0',.3,.5),ringM=mat('#7d878d',.2,.55);for(const m of [gapM,bareM,diverterM,ringM])m.side=THREE.DoubleSide;
+ const arcPanel=(x0,x1,a0,a1,off,m,parent,nx=4,na=10)=>{const v=[],idx=[];for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,[r,cy]=ringAt(x);for(let j=0;j<=na;j++){const a=(a0+(a1-a0)*j/na)*PI/180;v.push(x,cy+(r+off)*YS(a),(r+off)*Math.cos(a))}}for(let i=0;i<nx;i++)for(let j=0;j<na;j++){const p=i*(na+1)+j,q=p+na+1;idx.push(p,q,p+1,q,q+1,p+1)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return mesh(g,m,0,0,0,parent)};
+ // Radome: the joint ring where the dielectric nose meets the forward pressure bulkhead frame, and six lightning-diverter strips.
+ arcPanel(-21.479,-21.471,0,360,.0022,ringM,shellGroup,1,72).castShadow=false;
+ for(let k=0;k<6;k++){const a=30+k*60;arcPanel(-22.19,-21.5,a-.5,a+.5,.0026,diverterM,shellGroup,10,1).castShadow=false}
+ // Doors: a dark shut-line inside each painted seam and a bare scuff plate under the sill.
+ [...DOORX,D3X].forEach(xd=>{for(const s of [-1,1]){const a=s<0?[135,195]:[-15,45];
+   for(const dx of [-DOORHALF-.02,DOORHALF+.02])arcPanel(xd+dx-.0035,xd+dx+.0035,a[0]-1,a[1],xd===D3X?.0105:.0056,gapM,shellGroup,1,10).castShadow=false;
+   arcPanel(xd-DOORHALF-.02,xd+DOORHALF+.02,a[s<0?0:1]+(s<0?-.85:.55),a[s<0?0:1]+(s<0?-.55:.85),xd===D3X?.0105:.0056,gapM,shellGroup,2,1).castShadow=false;
+   if(xd!==D3X)arcPanel(xd-.43,xd+.43,s<0?195.6:-18.2,s<0?198.2:-15.6,.004,bareM,aircraft,2,2).castShadow=false}});
+ // Decals that follow the skin and carry UVs (u along the fuselage, v around it).
+ const skinDecal=(x0,x1,a0,a1,off,m,parent,nx=6,na=8)=>{const v=[],uv=[],idx=[];for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,[r,cy]=ringAt(x);for(let j=0;j<=na;j++){const a=(a0+(a1-a0)*j/na)*PI/180;v.push(x,cy+(r+off)*YS(a),(r+off)*Math.cos(a));uv.push(i/nx,j/na)}}
+   for(let i=0;i<nx;i++)for(let j=0;j<na;j++){const p=i*(na+1)+j,q=p+na+1;idx.push(p,q,p+1,q,q+1,p+1)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+   const o=new THREE.Mesh(g,m);o.castShadow=false;o.receiveShadow=true;o.name='skin weathering';parent.add(o);return o};
+ const dm=(t,c,op)=>{const m=new THREE.MeshStandardMaterial({map:t,color:c,transparent:true,opacity:op,depthWrite:false,roughness:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});m.envMapIntensity=.4;return m};
+ // Runs: streaks that start at v=0 and thin out toward v=1 (gravity for door and panel drips, airflow for the keel).
+ const runs=PX.tex(PX.cv(256,256,(g,w,h)=>{const q=PX.rng(1717);for(let k=0;k<70;k++){const x=q()*w,len=h*(.25+q()*.75),wd=1+q()*5,gr=g.createLinearGradient(0,0,0,len);gr.addColorStop(0,`rgba(255,255,255,${(.25+q()*.5).toFixed(2)})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x,0,wd,len)}
+   const e=g.createLinearGradient(0,0,w,0);e.addColorStop(0,'rgba(0,0,0,1)');e.addColorStop(.12,'rgba(0,0,0,0)');e.addColorStop(.88,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=e;g.fillRect(0,0,w,h)}),{srgb:true});
+ runs.wrapS=runs.wrapT=THREE.ClampToEdgeWrapping;runs.flipY=false;
+ const grime=dm(runs,'#3b3a36',.30),grimeL=dm(runs,'#4a4741',.2);
+ for(const s of [-1,1]){
+   for(const x of [-10.5,7.5])skinDecal(x-.95,x+.95,s<0?214.4:-34.4,s<0?236:-56,.0032,grime,aircraft);             // below the cargo doors
+   for(const xd of DOORX)skinDecal(xd-.5,xd+.5,s<0?198.4:-18.4,s<0?214:-34,.0032,grimeL,aircraft,4,6);            // below the service-door sills
+   skinDecal(-9.6,-1.2,s<0?232:-52,s<0?250:-70,.0032,grimeL,aircraft,10,5)}                                        // wing-root fairing run-off
+ // Belly service panels (representative positions): ground power forward, potable water and lavatory service aft.
+ const panelT=(txt,c)=>PX.tex(PX.cv(256,128,(g,w,h)=>{g.fillStyle='#c4ccd1';g.fillRect(0,0,w,h);g.strokeStyle='#5d676d';g.lineWidth=5;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#737d83';for(const [x,y] of [[16,16],[w-16,16],[16,h-16],[w-16,h-16],[w/2,14],[w/2,h-14]]){g.beginPath();g.arc(x,y,4,0,7);g.fill()}
+   g.fillStyle=c;g.fillRect(34,44,w-68,40);g.fillStyle='#14181a';g.font='bold 22px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,65,w-80)}),{srgb:true});
+ const pm=(txt,c)=>{const m=new THREE.MeshStandardMaterial({map:panelT(txt,c),roughness:.5,metalness:.2,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});m.map.wrapS=m.map.wrapT=THREE.ClampToEdgeWrapping;return m};
+ skinDecal(-19.9,-19.35,246,256,.0034,pm('GROUND POWER','#e9c53a'),aircraft,3,3);
+ skinDecal(12.6,13.15,252,261,.0034,pm('POTABLE WATER','#6fb5e6'),aircraft,3,3);skinDecal(15.6,16.2,250,261,.0034,pm('LAV SERVICE','#e9c53a'),aircraft,3,3);
+ // Landing gear: brake packs between the wheels, hydraulic lines down the legs, a soft pooled shadow is added with the contact decals.
+ for(const [x,z,r,len,ww,sp] of [[-17.2,0,.38,1.3,.2,.5],[-.3,-3.795,.585,2.28,.42,.93],[-.3,3.795,.585,2.28,.42,.93]]){
+   if(z!==0)for(const a of [-sp/2,sp/2]){const bk=cylinder(r*.56,r*.56,.07,dark,x,r,z+a-Math.sign(a)*(ww/2+.05),aircraft,20);bk.rotation.x=PI/2}
+   for(const dz of [-.05,.05])beam([x+.085,r+.14,z+dz],[x+.085,r+len-.05,z+dz],.009,rubber,aircraft)}
+}
 // ---------- Cabin interior: 164 seats · rows 1–11 First, 13–21 Comfort, 22–33 Main ----------
+// ---------- STEP 4 · detail maps shared by cabin, galley, equipment and crew materials (all seeded) ----------
+let _sc=24680;const rndC=()=>{_sc=(Math.imul(_sc,1664525)+1013904223)>>>0;return _sc/4294967296};
+const PXD=(()=>{const N=(c,k,rep)=>PX.tex(PX.normal(c,k),{rep}),r=PX.rng(8642);
+  const weave=PX.cv(128,128,(g,w,h)=>{for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const v=((x+y)/2%2?70:190)+r()*40-20|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,2,2)}});
+  const carpet=PX.cv(128,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const v=40+r()*180|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(r()*w,r()*h,2,2)}});
+  const grain=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let i=0;i<26000;i++){const v=70+r()*120|0;g.fillStyle=`rgba(${v},${v},${v},.6)`;g.fillRect(r()*w,r()*h,1.6,1.6)}});
+  const leather=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#9a9a9a';g.fillRect(0,0,w,h);PX.blur(g,.7);g.strokeStyle='rgba(40,40,40,.8)';g.lineWidth=1.1;
+    for(let i=0;i<1500;i++){const x=r()*w,y=r()*h,a=r()*6.28,l=3+r()*6;PX.wrap(g,w,()=>{g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5+(r()-.5)*3,y+Math.sin(a)*l*.5+(r()-.5)*3,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()})}});
+  const tread=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);PX.blur(g,1.1);g.fillStyle='#fff';for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){const o=(y/32)%2?16:0;g.save();g.translate(x+o+8,y+8);g.rotate((x/32+y/32)%2?.7:-.7);g.fillRect(-9,-2.5,18,5);g.restore()}});
+  const nonslip=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);PX.blur(g,.8);g.fillStyle='#fff';for(let y=4;y<h;y+=8)for(let x=4;x<w;x+=8){g.beginPath();g.arc(x+(y%16?4:0),y,2.2,0,7);g.fill()}});
+  // Entrance flooring: dark studded vinyl at real scale (stud pitch 25 mm), with a scuffed traffic lane.
+  const floorA=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#343a40';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=40+r()*40|0;g.fillStyle=`rgba(${v},${v+4},${v+8},.5)`;g.fillRect(r()*w,r()*h,2,2)}
+    for(let y=8;y<h;y+=16)for(let x=8;x<w;x+=16){g.fillStyle='#424a51';g.beginPath();g.arc(x+(y%32?8:0),y,4.4,0,7);g.fill();g.fillStyle='rgba(120,130,138,.5)';g.beginPath();g.arc(x+(y%32?8:0)-1,y-1,2,0,7);g.fill()}});
+  const floorH=PX.cv(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);PX.blur(g,1);g.fillStyle='#fff';for(let y=8;y<h;y+=16)for(let x=8;x<w;x+=16){g.beginPath();g.arc(x+(y%32?8:0),y,4.4,0,7);g.fill()}});
+  // Soft one-sided occlusion ramp (alpha): laid in corners and cavity mouths where indirect light does not reach.
+  const ramp=PX.tex(PX.cv(8,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.78)');gr.addColorStop(.35,'rgba(0,0,0,.36)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),{srgb:true});
+  ramp.wrapS=ramp.wrapT=THREE.ClampToEdgeWrapping;
+  return{weaveN:N(weave,1.4,[9,9]),carpetN:N(carpet,1.2,[110,12]),clothN:N(weave,1.1,[6,6]),grainN:N(grain,.8,[2,2]),grainN8:N(grain,.8,[8,8]),leatherN:N(leather,1.0,[5,5]),
+    treadN:N(tread,3.2,[3,6]),nonslipN:N(nonslip,2.2,[4,4]),floorMap:PX.tex(floorA,{srgb:true,rep:[9,14]}),floorN:N(floorH,2.6,[9,14]),ramp};
+})();
+// Interior reflection cube: a neutral lit cabin (bright ceiling and cove, mid walls with a window band, dark floor). Fixed
+// interior furnishings sample this instead of the open sky, so stainless and laminate indoors reflect a room.
+const CABIN_ENV=(()=>{try{const es=new THREE.Scene(),B=(c,k=1)=>{const m=new THREE.MeshBasicMaterial({side:THREE.BackSide});m.color.set(c).multiplyScalar(k);return m};
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(12,2.3,3.6),[B('#b9c0c4',.36),B('#b9c0c4',.36),B('#f4f6f7',.8),B('#1d2732',.4),B('#c9cfd2',.4),B('#c9cfd2',.4)]));
+  const F=(w,h,d,x,y,z,c,k)=>{const m=new THREE.MeshBasicMaterial();m.color.set(c).multiplyScalar(k);const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);es.add(o)};
+  for(const z of [-.6,.6])F(11,.02,.06,0,1.12,z,'#eaf4ff',5);F(11,.02,.4,0,1.13,0,'#eef4ff',1.6);
+  for(const z of [-1.78,1.78])for(let x=-5.5;x<5.6;x+=.53)F(.22,.32,.02,x,.1,z,'#dbeaff',2.4);
+  const pm=new THREE.PMREMGenerator(renderer),t=pm.fromScene(es,.03).texture;pm.dispose();return t}catch(e){return null}})();
 // Procedural textures: woven seat fabric, carpet, window sky view and seat-back screens.
 function canvasTex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-const weave=(g,w,h)=>{g.fillStyle='#b4b4b4';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const v=((x+y)/2%2?150:205)+Math.random()*50-25|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(x,y,2,2)}for(let i=0;i<260;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';g.fillRect(Math.random()*w,Math.random()*h,3,1)}};
+const weave=(g,w,h)=>{g.fillStyle='#b4b4b4';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const v=((x+y)/2%2?150:205)+rndC()*50-25|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(x,y,2,2)}for(let i=0;i<260;i++){g.fillStyle=rndC()<.5?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';g.fillRect(rndC()*w,rndC()*h,3,1)}};
 const tweedTex=canvasTex(128,128,weave,9,9);
-const carpetTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#9a9a9a';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=90+Math.random()*130|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.strokeStyle='rgba(255,255,255,.18)';for(let i=-128;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+128,128);g.stroke()}},110,12);
+const carpetTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#9a9a9a';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=90+rndC()*130|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rndC()*w,rndC()*h,2,2)}g.strokeStyle='rgba(255,255,255,.18)';for(let i=-128;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+128,128);g.stroke()}},110,12);
 const skyTex=canvasTex(64,96,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5d9ad8');gr.addColorStop(.6,'#b9d8f2');gr.addColorStop(1,'#f4f8fb');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.85)';for(const [x,y,r] of [[14,62,10],[26,58,13],[40,64,11],[50,70,9],[20,74,12],[44,80,14]]){g.beginPath();g.ellipse(x,y,r,r*.55,0,0,7);g.fill()}});
 const screenTex=canvasTex(512,320,(g,w,h)=>{
  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#10283b');gr.addColorStop(1,'#224a63');g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -576,11 +761,11 @@ const screenTex=canvasTex(512,320,(g,w,h)=>{
  g.fillStyle='#102431';g.fillRect(0,244,w,76);g.font='15px Arial';g.fillStyle='#d4e8ee';for(const [t,x]of [['Discover',28],['Flight map',171],['Cabin guide',334]])g.fillText(t,x,283);g.fillStyle='#8ccbdc';g.fillRect(28,297,59,3);
 });
 const imat=(c,m=0,r=.6,o={})=>{const q=new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o));q.envMapIntensity=.35;return q};
-const fab=c=>imat(c,0,.92,{map:tweedTex,bumpMap:tweedTex,bumpScale:.0014});
+const fab=c=>imat(c,0,.94,{map:tweedTex,normalMap:PXD.weaveN,normalScale:new THREE.Vector2(.55,.55)});
 const wallM=imat('#e3e9eb',0,.64),wallM2=imat('#c8d3d9',.04,.48),dadoM=imat('#354652',0,.83),binM=imat('#e5ecee',.03,.43),alu=imat('#b9bec2',.85,.3),blk=imat('#17171a',.1,.6),
- carpetM=imat('#273847',0,.98,{map:carpetTex,bumpMap:carpetTex,bumpScale:.001}),stripeM=imat('#91acb8',.2,.65),
- fabF=fab('#496778'),leaBrown=imat('#243a4b',0,.37),tan=imat('#8295a0',.32,.4),shellCream=imat('#e2e8e9',0,.43),wood=imat('#30414b',.18,.32),
- fabY=fab('#3b536b'),headComfort=imat('#56768c',0,.4),headMain=imat('#243c52',0,.4),shellY=imat('#dde6e9',0,.48),trayM=imat('#c4d0d7',.06,.5),beltM=imat('#697f8d',0,.8),netM=imat('#24211f',0,.9),
+ carpetM=imat('#273847',0,1,{map:carpetTex,normalMap:PXD.carpetN,normalScale:new THREE.Vector2(.8,.8)}),stripeM=imat('#91acb8',.2,.65),
+ fabF=fab('#496778'),leaBrown=imat('#243a4b',0,.44,{normalMap:PXD.leatherN,normalScale:new THREE.Vector2(.35,.35)}),tan=imat('#8295a0',.32,.4),shellCream=imat('#e2e8e9',0,.43),wood=imat('#30414b',.18,.32),
+ fabY=fab('#3b536b'),headComfort=imat('#56768c',0,.46,{normalMap:PXD.leatherN,normalScale:new THREE.Vector2(.35,.35)}),headMain=imat('#243c52',0,.46,{normalMap:PXD.leatherN,normalScale:new THREE.Vector2(.35,.35)}),shellY=imat('#dde6e9',0,.48),trayM=imat('#c4d0d7',.06,.5),beltM=imat('#697f8d',0,.8),netM=imat('#24211f',0,.9),
  ledWarm=new THREE.MeshStandardMaterial({color:'#f3fbff',emissive:'#c5e7ff',emissiveIntensity:1.8}),ledSpot=new THREE.MeshStandardMaterial({color:'#fffaf2',emissive:'#ffe9c7',emissiveIntensity:2.0}),
  paneM=new THREE.MeshStandardMaterial({map:skyTex,emissive:'#ffffff',emissiveMap:skyTex,emissiveIntensity:1.15,roughness:.2}),
  scrM=new THREE.MeshStandardMaterial({map:screenTex,emissive:'#ffffff',emissiveMap:screenTex,emissiveIntensity:.55,roughness:.2});
@@ -680,7 +865,7 @@ for(let x=-14.2;x<12;x+=4.8){box(.22,.014,.13,alu,x,FL+2.158,0,upperInt);box(.17
 function exitSign(x,y,z,rot){const e=plaque('EXIT',.24,.085,x,y,z,rot,upperInt,'#0f7a3c','#eafff2');e.material.emissive=new THREE.Color('#ffffff');e.material.emissiveMap=e.material.map;e.material.emissiveIntensity=1.3}
 for(const x of [DOORX[0]+.55,-3.6,DOORX[1]-.6]){box(.03,.1,.26,blk,x,FL+2.02,0,upperInt);box(.02,.1,.05,blk,x,FL+2.115,0,upperInt);exitSign(x+.017,FL+2.02,0,PI/2);exitSign(x-.017,FL+2.02,0,-PI/2)}
 // ---------- Door entrance areas (1L/1R and 4L/4R, symmetric): door lining, slide bustle, handle, frame, exit sign, entrance ceiling ----------
-const liningM=imat('#e4e8ea',.02,.5),liningD=imat('#c9d1d6',.04,.5),skirtM=imat('#8c979e',.05,.7),vinylD=imat('#2f353b',.05,.8),redM=imat('#c7272f',.1,.45),greenM=imat('#0f7a3c',0,.6);
+const gasketM=imat('#08090a',0,.95,{side:THREE.DoubleSide}),jambM=imat('#aeb6bb',.3,.5,{side:THREE.DoubleSide}),sillM=imat('#cfd4d7',.95,.34),liningM=imat('#e4e8ea',.02,.5),liningD=imat('#c9d1d6',.04,.5),skirtM=imat('#8c979e',.05,.7),vinylD=imat('#ffffff',.02,.72,{map:PXD.floorMap,normalMap:PXD.floorN,normalScale:new THREE.Vector2(.9,.9)}),redM=imat('#c7272f',.1,.45),greenM=imat('#0f7a3c',0,.6);
 function zAt(x,yRel,off){const [r0,cy]=ringAt(x),dy=FL+yRel-cy,r=r0-off;return dy>=0?Math.sqrt(r*r-dy*dy):r*Math.sqrt(Math.max(0,1-(dy/(LOBE*r))**2))}
 const dA=(s,a0,a1)=>s>0?[a0,a1]:[180-a1,180-a0];
 for(const {g,xd,s} of allDoors){
@@ -706,6 +891,21 @@ for(const {g,xd,s} of allDoors){
  P(xd-.52,xd+.52,44.5,56,-.04,liningM,upperInt,2,4);
  box(.34,.12,.05,liningM,xd,FL+1.945,s*1.13,upperInt);box(.3,.1,.02,blk,xd,FL+1.945,s*1.108,upperInt);exitSign(xd,FL+1.945,s*1.096,rot);
  if(s>0){box(.8,.03,.3,metal,xd,FL+.01,1.74,lowerInt);for(let q=0;q<8;q++)box(.1,.006,.08,q%2?yellow:dark,xd-.35+q*.1,FL+.028,1.64,lowerInt)}
+ // STEP 4: slide-bustle seams, pressure-gauge window and placard (travel with the door); aperture seal land and jamb reveal,
+ // ribbed threshold cap (fixed to the frame).
+ {const bz=Z(.27,.332);for(const dx of [-.31,.31])box(.004,.40,.004,seamM,xd+dx,FL+.27,bz,g).castShadow=false;
+  for(const y of [.115,.445])box(.70,.004,.004,seamM,xd,FL+y,bz,g).castShadow=false;
+  const c1=cylinder(.024,.024,.006,blk,xd+.2,FL+.2,bz,g,18);c1.rotation.x=PI/2;const c2=cylinder(.016,.016,.008,greenM,xd+.2,FL+.2,bz,g,14);c2.rotation.x=PI/2;
+  plaque('SLIDE',.12,.032,xd-.08,FL+.2,Z(.27,.3345),rot,g,'#b3262e','#ffffff').castShadow=false;
+  const jamb=(x,a0,a1,o0,o1,m,par,na=12)=>{const v=[],idx=[],[r,cy]=ringAt(x);for(let j=0;j<=na;j++){const a=(a0+(a1-a0)*j/na)*PI/180;for(const off of [o0,o1])v.push(x,cy+(r+off)*YS(a),(r+off)*Math.cos(a))}
+    for(let j=0;j<na;j++){const p=j*2;idx.push(p,p+1,p+2,p+1,p+3,p+2)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.setIndex(idx);q.computeVertexNormals();const o=mesh(q,m,0,0,0,par);o.castShadow=false;return o};
+  const head=(a,o0,o1,m,par)=>{const v=[],idx=[],n=6;for(let i=0;i<=n;i++){const x=xd-.405+.81*i/n,[r,cy]=ringAt(x),aa=a*PI/180;for(const off of [o0,o1])v.push(x,cy+(r+off)*YS(aa),(r+off)*Math.cos(aa))}
+    for(let i=0;i<n;i++){const p=i*2;idx.push(p,p+1,p+2,p+1,p+3,p+2)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.setIndex(idx);q.computeVertexNormals();const o=mesh(q,m,0,0,0,par);o.castShadow=false;return o};
+  const A=dA(s,-12,46),CL=xd<0?CUT_CLIP:[];
+  for(const q of [-1,1]){CL.push(jamb(xd+q*.4052,A[0],A[1],-.026,-.040,gasketM,lowerInt),jamb(xd+q*.4052,A[0],A[1],-.040,-.058,jambM,lowerInt))}
+  head(s>0?46:134,-.026,-.040,gasketM,upperInt);head(s>0?46:134,-.040,-.056,jambM,upperInt);
+  for(let k=0;k<5;k++)box(.78,.004,.008,sillM,xd,FL+.027,s*(1.715+k*.035),lowerInt).castShadow=false;
+  box(.80,.006,.014,sillM,xd,FL+.028,s*1.882,lowerInt)}
 }
 // Entrance vestibules: dark non-slip floor, flat entrance ceiling with a patterned backlit field and an oval light dome.
 const entryTex=mosaicTex.clone();entryTex.needsUpdate=true;entryTex.repeat.set(2,3);
@@ -732,12 +932,7 @@ function galley(i){const f=i?-1:1,xb=i?15.9:-18.6,n=PLAN[i].length,zA=bayZ(i,0)-
 for(let k=0;k<=n;k++)box(.84,1.05,.02,ivory2,xm,FL+.525,zA+k*.32,lowerInt);
 box(.02,1.05,zB-zA,ivory2,xb+f*.02,FL+.525,zc,lowerInt);box(.9,.05,zB-zA+.06,trim,xm+f*.02,FL+1.1,zc,lowerInt);box(.03,.07,zB-zA+.06,dark,xb+f*.87,FL+1.1,zc,lowerInt);
 PLAN[i].forEach((t,b)=>plaque(SLOT[i][b]+' '+FORMATS[i][b]+' '+TYPES[t].s,.29,.06,xb+f*.887,FL+1.1,bayZ(i,b),f>0?PI/2:-PI/2,lowerInt,TYPES[t].c,'#0d1a24'));
-const uA=i?-1.0:-1.18,uB=i?1.0:-.44,uc=(uA+uB)/2,xu=xb+f*.3,xf=xb+f*.612;box(.6,.84,uB-uA,ivory,xu,FL+1.53,uc,lowerInt);
-const ov=i?3:2;for(let k=0;k<ov;k++)oven(xf,FL+1.42,uA+.19+k*.34,f,k+1);
-for(let z=uA+.19+ov*.34;z<uB-.1;z+=.34){box(.02,.34,.3,ivory2,xf,FL+1.42,z,lowerInt);box(.03,.03,.1,metal,xf+f*.02,FL+1.52,z,lowerInt)}
-for(let z=uA+.2;z<uB-.1;z+=.4){box(.02,.22,.34,ivory2,xf,FL+1.74,z,lowerInt);box(.03,.025,.1,accent,xf+f*.02,FL+1.68,z,lowerInt)}
-const cz=i?[-.6,.6]:[-1.5];for(const z of cz){box(.24,.3,.2,trim,xb+f*.2,FL+1.26,z,lowerInt);box(.02,.16,.12,dark,xb+f*.33,FL+1.28,z,lowerInt);box(.14,.02,.14,metal,xb+f*.4,FL+1.12,z,lowerInt)}
-plaque(i?'GALLEY 5 · AFT':'GALLEY 1 · FORWARD',.7,.08,xf+f*.012,FL+1.9,uc,f>0?PI/2:-PI/2);
+// Upper unit: built later as the contoured G5 monument (it needs the shared galley materials).
 const xd=DOORX[i];box(.8,.03,.3,metal,xd,FL+.01,-1.74,lowerInt);for(let q=0;q<8;q++)box(.1,.006,.08,q%2?yellow:dark,xd-.35+q*.1,FL+.028,-1.64,lowerInt);
 const gl=new THREE.PointLight('#edf6ff',4,6,1.3);gl.position.set(xd,FL+1.85,0);aircraft.add(gl);galleyLights.push(gl)}
 galley(1);
@@ -779,15 +974,13 @@ const equipmentTex=canvasTex(512,512,(g,w,h)=>{
 });
 const equipmentMat=new THREE.MeshStandardMaterial({map:equipmentTex,metalness:.26,roughness:.39});
 for(let i=1;i<2;i++){
- const f=i?-1:1,xb=i?15.9:-18.6,uA=i?-1.0:-1.18,xf=xb+f*.612;
- for(let k=0;k<(i?3:2);k++){const o=mesh(new THREE.PlaneGeometry(.3,.34),equipmentMat,xf+f*.019,FL+1.42,uA+.19+k*.34,lowerInt);o.rotation.y=f*PI/2;o.castShadow=false}
+ const f=i?-1:1,xb=i?15.9:-18.6;
  for(let b=0;b<PLAN[i].length;b++){
   const z=bayZ(i,b);box(.026,.015,.22,metal,xb+f*.87,FL+.024,z,lowerInt);
   // Moving locking bars are built outside the instanced furnishings.
  }
  const n=PLAN[i].length,zA=bayZ(i,0)-.16,zB=bayZ(i,n-1)+.16;
- for(const z of [zA-.025,zB+.025])box(.08,1.0,.04,blk,xb+f*.84,FL+.5,z,lowerInt);
- plaque('KEEP AISLE CLEAR',.38,.045,xf+f*.025,FL+1.82,i?.72:-.81,f*PI/2,lowerInt,'#dce5e8','#314c5d');
+ for(const z of [zA-.025,zB+.025])box(.08,1.0,.04,ivory2,xb+f*.84,FL+.5,z,lowerInt);   // light end caps, as on the real monument
 }
 
 // ---------- Flight deck: original geometry and procedural panel artwork ----------
@@ -1108,6 +1301,29 @@ const M={
   foil:std({color:'#e3e7ea',metalness:.92,roughness:.24}),
 };
 M.glassDark.envMapIntensity=1.4;
+// ---------- STEP 4 · surface response of the shared materials ----------
+// Brushed stainless: fully metallic with the highlight drawn out across the grain. Checker plate, studded flooring,
+// concrete and rubber get relief from normal maps; laminates and plastics a fine grain so they are not mirror-flat.
+for(const k of ['steel','steelDark'])M[k]=Object.assign(new THREE.MeshPhysicalMaterial({color:k==='steel'?'#dfe3e5':'#8e979c',metalness:1,roughness:k==='steel'?.32:.4,map:brushedMap,roughnessMap:brushedRough,anisotropy:.65,anisotropyRotation:PI/2}),{envMapIntensity:.8});
+M.steel.userData.pxAniso=M.steelDark.userData.pxAniso=.65;
+M.chrome=std({color:'#f3f5f6',metalness:1,roughness:.09,envMapIntensity:1});
+M.alu.metalness=.95;M.alu.roughness=.42;M.alu.normalMap=PXD.grainN8;M.alu.normalScale.set(.12,.12);M.alu.envMapIntensity=.7;
+M.tread.normalMap=PXD.treadN;M.tread.normalScale.set(.85,.85);M.tread.metalness=.85;M.tread.roughness=.6;M.tread.roughnessMap=wearRough;M.tread.envMapIntensity=.5;
+M.floorNS.normalMap=PXD.nonslipN;M.floorNS.normalScale.set(1.1,1.1);
+M.concrete.normalMap=PXD.grainN8;M.concrete.normalScale.set(.6,.6);
+M.rubber.normalMap=PXD.grainN8;M.rubber.normalScale.set(.35,.35);M.rubber.roughness=.9;
+for(const k of ['laminate','laminate2','panelGrey']){M[k].normalMap=PXD.grainN;M[k].normalScale.set(.1,.1);M[k].envMapIntensity=.55}
+M.laminate.roughness=.46;M.plastic.roughnessMap=wearRough;M.plastic.normalMap=PXD.grainN8;M.plastic.normalScale.set(.15,.15);
+M.foil.roughness=.3;M.foil.normalMap=PXD.grainN;M.foil.normalScale.set(.5,.5);
+M.gasket=std({color:'#060707',metalness:0,roughness:.95,envMapIntensity:.1});
+M.leverRed=Object.assign(new THREE.MeshPhysicalMaterial({color:'#d3251d',metalness:0,roughness:.38,clearcoat:.8,clearcoatRoughness:.15}),{envMapIntensity:.6});
+M.glassDark.roughness=.03;M.glassDark.opacity=.7;
+// Occlusion ramp decal: dark at its v=0 edge, clear at v=1. Unlit and clipped with whatever it sits on.
+const aoMat=new THREE.MeshBasicMaterial({map:PXD.ramp,transparent:true,depthWrite:false,toneMapped:false,color:'#000000',polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-4,side:THREE.DoubleSide});
+const aoGeo=(w,h)=>cachedGeo('ao'+[w,h],()=>{const g=new THREE.PlaneGeometry(w,h);g.translate(0,h/2,0);return g});
+// ao(w,h,parent): a w-wide strip whose dark edge lies on the local x axis and fades along local +y.
+function ao(w,h,parent,x,y,z,rx=0,ry=0,rz=0,op=1){const o=new THREE.Mesh(aoGeo(w,h),op===1?aoMat:(ao.m[op]||(ao.m[op]=Object.assign(aoMat.clone(),{opacity:op}))));o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=false;o.renderOrder=2;o.userData.ao=1;parent.add(o);return o}
+ao.m={};
 const ledRed=std({color:'#ff3b30',emissive:'#ff2a1f',emissiveIntensity:2.6});
 const ledGreen=std({color:'#30ff8a',emissive:'#1fff7a',emissiveIntensity:2.6});
 const ledAmber=std({color:'#ffb23a',emissive:'#ff9a14',emissiveIntensity:2.2});
@@ -1236,14 +1452,16 @@ const bays=[],comps=[];
         box(.006,.026,.08,M.display,UF+.003,FL+1.14,c.z-.06,P).material=std({color:'#06140d',emissive:'#36ff9a',emissiveIntensity:.55,roughness:.3});
         for(const dz of [.05,.09]){const bt=cylinder(.009,.009,.008,dz>.06?M.green:M.plastic,UF+.004,FL+1.14,c.z+dz,P,14);bt.rotation.z=PI/2}
         for(let k=0;k<6;k++)box(.004,.006,.04,M.seal,UF+.002,yb+.016,c.z-.125+k*.05,P)}
-      label(c.name.toUpperCase(),.2,.028,UF+.004,ri?yb+.028:yb+.03,c.z+(oven?.07:0),PI/2,P,oven?'#3d4a52':'#dfe5e7',oven?'#ffd28a':'#2b4352')}
+    }
   });
   box(.004,.004,1.115,M.seal,UF+.002,FL+1.525,-.9875,P);box(.004,.004,.70,M.seal,UF+.002,FL+1.90,-.78,P);
-  label('GALLEY 1 · FORWARD',.42,.035,UF+.004,FL+1.88,-.78,PI/2,P,'#1d3a4c','#d7f2ff');
+  label('GALLEY 1 · FORWARD',.40,.03,UF+.003,FL+1.921,-.78,PI/2,galleyCutG,'#1d3a4c','#d7f2ff');
   CART_DEFS.forEach(d=>label('BAY '+(d.bay+1)+' · '+d.short+' · '+d.fmt,.25,.026,GF+.057,FL+1.09,BAYZ[d.bay]-.02,PI/2,P,d.color,'#0d1a24'));
   // Roof cap and the sloped outboard closure: hidden in cutaway close-ups (marked obstructions).
   box(D,.04,.70,M.laminate,xc,FL+1.92,-.78,galleyCutG);
   {const a=V(0,FL+1.525,-1.545),b=V(0,FL+1.90,-1.13),len=Math.hypot(b.y-a.y,b.z-a.z),sl=box(D,.02,len,M.laminate,xc,(a.y+b.y)/2,(a.z+b.z)/2,galleyCutG);sl.rotation.x=-Math.atan2(b.y-a.y,b.z-a.z)}
+  {const sh=new THREE.Shape([new THREE.Vector2(1.515,1.525),new THREE.Vector2(1.13,1.525),new THREE.Vector2(1.13,1.873)]);
+   const tri=mesh(new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}),M.laminate,UF-.02,FL,0,P);tri.rotation.y=PI/2}
   box(.8,.03,.3,metal,DX,FL+.01,-1.74,P);for(let q=0;q<8;q++)box(.1,.006,.08,q%2?yellow:dark,DX-.35+q*.1,FL+.028,-1.64,P);
   const gl=new THREE.PointLight('#edf6ff',4.2,6,1.3);gl.position.set(-17.2,FL+1.85,-.7);aircraft.add(gl);galleyLights.push(gl);
   // ---- moving parts: compartment doors ----
@@ -1252,9 +1470,10 @@ const bays=[],comps=[];
     const dw=w-.01,dh=ROWH-.012;let handle;
     if(oven){rbox(.02,dh,dw,.006,M.steel,0,0,w/2,hinge);rbox(.024,dh*.55,dw-.1,.004,M.glassDark,.002,.02,w/2,hinge);
       for(const s of [-1,1]){box(.006,dh-.02,.01,M.seal,-.012,0,w/2+s*(dw/2-.01),hinge);box(.006,.01,dw-.02,M.seal,-.012,s*(dh/2-.01),w/2,hinge)}
-      handle=cylinder(.008,.008,.2,M.steel,.036,0,w-.035,hinge,12);for(const y of [-.08,.08]){const so=box(.03,.012,.012,M.steel,.022,y,w-.035,hinge)}}
+      label(c.name.toUpperCase(),.14,.024,.0115,dh/2-.028,w/2-.03,PI/2,hinge,'#3d4a52','#ffd28a');
+      handle=null;for(const y of [-.08,.08]){const so=box(.03,.012,.012,M.steel,.022,y,w-.035,hinge)}}
     else{rbox(.018,dh,dw,.005,M.laminate,0,0,w/2,hinge);box(.004,dh-.06,dw-.06,M.laminate2,.0095,0,w/2,hinge);
-      label(c.name.toUpperCase(),.16,.026,.012,.1,w/2,PI/2,hinge,'#dfe5e7','#2b4352')}
+      label(c.name.toUpperCase(),.16,.026,.0125,.1,w/2,PI/2,hinge,'#dfe5e7','#2b4352')}
     for(const y of [-.11,.11])cylinder(.006,.006,.05,M.alu,.0,y,.0,hinge,10);
     const latch=new THREE.Group();latch.position.set(oven?.012:.012,oven?-.11:0,w-.045);hinge.add(latch);
     rbox(.012,.05,.018,.004,M.red,.006,0,0,latch);box(.013,.012,.02,M.yellow,.007,.02,0,latch);
@@ -1269,13 +1488,200 @@ const bays=[],comps=[];
     const zl=z+LOCK_DZ;box(.004,.03,.034,M.alu,GF-.001,LOCK_Y,zl,P);
     const pin=cylinder(.0042,.0042,.02,M.steel,GF+.006,LOCK_Y,zl,P,10);pin.rotation.z=PI/2;
     const piv=new THREE.Group();piv.position.set(LOCK_X,LOCK_Y,zl);FG.add(piv);
-    rbox(.012,.10,.03,.004,M.red,0,-.045,0,piv);rbox(.013,.024,.031,.004,M.yellow,0,-.083,0,piv);
-    box(.003,.07,.026,M.rubber,-.0075,-.05,0,piv);const cap=cylinder(.007,.007,.004,M.steel,.008,0,0,piv,12);cap.rotation.z=PI/2;
+    rbox(.012,.10,.03,.004,M.leverRed,0,-.045,0,piv);rbox(.013,.024,.031,.004,M.yellow,0,-.083,0,piv);
+    box(.003,.07,.026,M.rubber,-.0075,-.05,0,piv);
     const tip=new THREE.Object3D();tip.position.set(.016,-.08,0);piv.add(tip);
     const led=mesh(sphGeo(.006,10,8),ledGreen,GF+.058,FL+1.09,z+.12,FG);led.castShadow=false;
     bays.push({b,z,lever:View.twin(piv),tip:View.twin(tip),led,locked:true,cart:null});
   });
+  // ================= STEP 4 · G1 construction detail (render layer; nothing here is read by the simulation) =================
+  {const basis=(u,v)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u,v,V().crossVectors(u,v)));
+   // aoq: occlusion strip of width w (along u) whose dark edge sits at p and fades over h along v.
+   const aoq=(w,h,par,p,u,v,op=1)=>{const o=ao(w,h,par,p[0],p[1],p[2],0,0,0,op);o.quaternion.copy(basis(V(...u),V(...v)));return o};
+   FG.userData.aoq=aoq;
+   // Worktop: raised marine edge on the three open sides and a rolled bead framing the bay placards on the front face.
+   const xf=GB+.925-.0,yT=FL+1.11;
+   rbox(.010,.007,wz+.02,.003,M.steel,xf-.006,yT+.0025,zc,P);for(const z of [z0-.004,z1+.004])rbox(.30,.007,.010,.003,M.steel,xf-.155,yT+.0025,z,P);
+   for(const y of [FL+1.1055,FL+1.0745]){const b=cylinder(.0042,.0042,wz+.02,M.steel,xf+.0005,y,zc,P,10);b.rotation.x=PI/2}
+   aoq(wz,.16,P,[UF+.0006,yT+.0008,zc],[0,0,1],[1,0,0],.55);                       // upper unit meets the worktop
+   aoq(wz,.20,P,[GF-.001,FL+1.068,zc],[0,0,1],[0,-1,0],.5).position.x=GF-.02;     // under the overhang
+   // Trolley bays: stainless rub strips on the dividers, rubber kick bumpers on their leading edges, scuffed wheel
+   // tracks on the floor plate and occlusion deepening toward the back wall.
+   const scuff=PX.tex(PX.cv(256,128,(g,w,h)=>{const q=PX.rng(4242);for(const zc of [.15,.85])for(let k=0;k<70;k++){const y=h*zc+(q()-.5)*h*.16,x0=q()*w*.7,len=20+q()*w*.6;g.fillStyle=`rgba(255,255,255,${(.05+q()*.22).toFixed(2)})`;g.fillRect(x0,y,len,1+q()*2.4)}
+     const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,.0)');gr.addColorStop(.75,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.85)');g.globalCompositeOperation='destination-out';g.fillStyle=gr;g.fillRect(0,0,w,h)}),{srgb:true});
+   const scuffM=new THREE.MeshStandardMaterial({map:scuff,color:'#1a1c1e',transparent:true,opacity:.75,depthWrite:false,roughness:.6,metalness:.2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+   BAYZ.forEach((z,b)=>{
+     const sc=new THREE.Mesh(cachedGeo('scuff',()=>new THREE.PlaneGeometry(.84,.30)),scuffM);sc.rotation.x=-PI/2;sc.position.set((GB+GF)/2,FL+.0068,z);sc.receiveShadow=true;sc.castShadow=false;P.add(sc);
+     for(const s of [-1,1])for(const y of [.30,.78])box(.80,.03,.0012,M.steelDark,(GB+GF)/2,FL+y,z+s*.1494,P).castShadow=false;
+     const back=b%2?GB+.468:GB+.0305;                                              // half-size bays have a closed rear locker
+     const ah=Math.min(.5,GF-back-.03);aoq(1.04,ah,P,[back+.001,FL+.52,z-.1488],[0,1,0],[1,0,0],.8);aoq(1.04,ah,P,[back+.001,FL+.52,z+.1488],[0,1,0],[1,0,0],.8);
+     aoq(.30,ah,P,[back+.001,FL+.0072,z],[0,0,1],[1,0,0],.8);
+     aoq(.30,.16,P,[GF-.002,FL+1.038,z],[0,0,1],[0,-1,0],.7).position.x=GF-.012});
+   for(const z of DIVZ)rbox(.014,.095,.03,.004,M.rubber,GF+.021,FL+.0525,z,P);
+   // Compartment mouths: a black gasket land in the gap between each door edge and its bezel, and occlusion in the cavity.
+   for(const c of COMPS){const w=ROWW[c.row],yc=ROWY[c.row],dep=D-.09,xb=GB+.097;
+     for(const s of [-1,1]){box(.005,ROWH,.0052,M.gasket,UF+.0015,yc,c.z+s*(w/2-.0026),P).castShadow=false;box(.005,.0052,w,M.gasket,UF+.0015,yc+s*(ROWH/2-.0026),c.z,P).castShadow=false}
+     for(const s of [-1,1]){aoq(ROWH,dep*.8,P,[xb,yc,c.z+s*(w/2-.0085)],[0,1,0],[1,0,0],.85);aoq(w,dep*.8,P,[xb,yc+s*(ROWH/2-.0105),c.z],[0,0,1],[1,0,0],.85)}}
+   // Door hardware (moves with each hinge): polished handle, satin hinge leaves, cap screws; then one draw call per material.
+   comps.forEach((cp,i)=>{const c=COMPS[i],w=ROWW[c.row],dw=w-.01,dh=ROWH-.012,hinge=View.viewOf(cp.hinge),oven=c.kind==='oven';
+     for(const y of [-.11,.11])box(.002,.036,.016,M.alu,oven?.011:.01,y,.011,hinge);
+     if(oven){for(const sy of [-1,1])for(const sz of [-1,1]){const sc=cylinder(.0042,.0042,.003,M.chrome,.0112,sy*(dh/2-.016),w/2+sz*(dw/2-.016),hinge,10);sc.rotation.z=PI/2}
+       const fr=(hh,ww,y,z)=>box(.003,hh,ww,M.steelDark,.0135,y,z,hinge);const gh=dh*.55,gw=dw-.1;
+       fr(gh+.012,.006,.02,w/2-gw/2-.003);fr(gh+.012,.006,.02,w/2+gw/2+.003);fr(.006,gw,.02+gh/2+.003,w/2);fr(.006,gw,.02-gh/2-.003,w/2);
+       const bar=cylinder(.0085,.0085,.2,M.chrome,.036,0,w-.035,hinge,14)}
+     
+     hinge.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(hinge)});
+   // Retention levers: gloss red arm with a white index line, polished pivot boss; a keeper block on the header marks the stowed position.
+   bays.forEach(b=>{const piv=View.viewOf(b.lever);box(.0015,.05,.006,M.yellow,.0062,-.035,0,piv).material=std({color:'#f4f5f3',roughness:.5});
+     const boss=cylinder(.0095,.0095,.006,M.chrome,.0095,0,0,piv,14);boss.rotation.z=PI/2;mergeStatic(piv);
+     box(.006,.012,.02,M.steelDark,GF-.0005,LOCK_Y+.006,b.z+LOCK_DZ-.07,P)});
+  }
   galleyCutG.traverse(o=>{if(o.isMesh)o.castShadow=false});
+}
+
+// =============================================================================
+// AFT GALLEY G5 · UPPER UNIT (V8 step 3)
+// Modelled on an A320-family aft galley: beverage-maker recess at the left, a row of four compartments
+// (ovens 1–3 and a stowage unit) and a tall stowage unit at the right on the work deck; a galley control
+// panel, four stowage doors and a small corner door above. The monument outline follows the fuselage
+// contour. Built as one face plate with real openings, a perimeter shell and lined cavities, so no two
+// surfaces share a plane. The five work-deck doors open in the render layer while the cabin crew stows a
+// supply in that compartment (deriving only from simulation state); everything else is static.
+// =============================================================================
+// ---------- STEP 4 · cabin occlusion: where the floor meets the sidewalls, under the seat rows, at the monuments ----------
+{const aoq=FG.userData.aoq,P=lowerInt;
+ for(const s of [-1,1]){
+   aoq(29.3,.30,P,[-1.9,FL+.0015,s*1.74],[1,0,0],[0,0,-s],.7);          // sidewall / floor
+   aoq(29.3,.20,P,[-1.9,FL+.002,s*1.745],[1,0,0],[0,1,0],.45).position.z=s*1.752;   // foot of the dado panel
+   aoq(29.3,.34,P,[-1.9,FL+.0018,s*.285],[1,0,0],[0,0,s],.5)}             // under the seat rows, from the aisle edge
+ for(const x of [-16.18,-5.47])for(const d of [-1,1])aoq(3.3,.16,P,[x+d*.03,FL+.0185,0],[0,0,1],[d,0,0],.5);          // class dividers
+ // Entrance floors: monuments and galley faces standing on the studded vinyl.
+ aoq(1.32,.22,P,[GF+.002,FL+.0175,-1.09],[0,0,1],[1,0,0],.75);aoq(2.3,.2,P,[15.02-.0,FL+.0175,0],[0,0,1],[-1,0,0],.6);
+ for(const [x0,x1,s,face] of LAV_DEFS){if(face==='x+')aoq(.86,.2,P,[x1+.012,FL+.0175,s*1.03],[0,0,1],[1,0,0],.6);else aoq(x1-x0,.2,P,[(x0+x1)/2,FL+.0175,s*.318],[1,0,0],[0,0,-s],.6)}
+}
+{box(.05,.014,.92,ledSpot,-17.58,FL+2.036,-1.09,upperInt).castShadow=false;box(.07,.018,.96,M.alu,-17.58,FL+2.043,-1.09,upperInt).castShadow=false;
+ box(.05,.014,1.9,ledSpot,15.08,FL+2.036,0,upperInt).castShadow=false;box(.07,.018,1.94,M.alu,15.08,FL+2.043,0,upperInt).castShadow=false;
+ const lane=PX.tex(PX.cv(128,256,(g,w,h)=>{const q=PX.rng(5511);for(let k=0;k<260;k++){const x=w*.5+(q()-.5)*w*.8*(.4+q()*.6),y=q()*h;g.fillStyle=`rgba(255,255,255,${(.03+q()*.1).toFixed(2)})`;g.beginPath();g.ellipse(x,y,2+q()*9,3+q()*16,(q()-.5)*.5,0,7);g.fill()}}),{srgb:true});lane.wrapS=lane.wrapT=THREE.ClampToEdgeWrapping;
+ const laneM=new THREE.MeshStandardMaterial({map:lane,color:'#8d969b',transparent:true,opacity:.3,depthWrite:false,roughness:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ for(const xd of DOORX){const o=new THREE.Mesh(new THREE.PlaneGeometry(.78,2.3),laneM);o.rotation.x=-PI/2;o.position.set(xd,FL+.0178,-.52);o.receiveShadow=true;o.castShadow=false;o.userData.keep=true;lowerInt.add(o)}}
+const AFT_SLOT_Z=[-.34,-.02,.30,.62,.95],AFT_FACE=15.30,AFT_CAV=15.76,AFT_ITEM_X=15.52,AFT_ITEM_Y=1.155;
+const aftDoors=[];
+{
+  const P=lowerInt,X0=AFT_FACE,XB=15.88,Y0=1.129,YT=2.02,HW0=1.12;          // heights relative to FL
+  const face=std({color:'#dfe2e2',metalness:.02,roughness:.55,map:laminateMap}),
+        door=std({color:'#f1f2f0',metalness:0,roughness:.5,map:laminateMap,roughnessMap:wearRough}),
+        inset=std({color:'#e4e7e7',metalness:0,roughness:.55,map:laminateMap}),
+        liner=std({color:'#cdd3d6',metalness:.05,roughness:.6}),
+        panelM=std({color:'#c3c9cc',metalness:.08,roughness:.5});
+  const hw=v=>Math.min(HW0,skinHW(XB,FL+v,.10));
+  // Contour outline in (z, height) with an optional inset; u = −z so the extrusion lands the right way round.
+  const outline=(e=0)=>{const pts=[[-HW0+e,Y0+e],[HW0-e,Y0+e]];
+    for(let v=Y0+e+.01;v<YT-e;v+=.01)pts.push([hw(v)-e,v]);pts.push([hw(YT-e)-e,YT-e],[-(hw(YT-e)-e),YT-e]);
+    for(let v=YT-e-.01;v>Y0+e+.005;v-=.01)pts.push([-(hw(v)-e),v]);return pts};
+  const V2=([z,v])=>new THREE.Vector2(-z,v);
+  const rect=(z0,z1,v0,v1)=>new THREE.Path([V2([z0,v0]),V2([z1,v0]),V2([z1,v1]),V2([z0,v1])]);
+  const slab=(shape,x,d,m)=>{const o=mesh(new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:1}),m,x,FL,0,P);o.rotation.y=PI/2;return o};
+  const MID=[1.145,1.535],TOP=[1.59,1.965];
+  const holes=[rect(-1.09,-.51,...MID)];                                   // beverage-maker recess
+  AFT_SLOT_Z.forEach(z=>holes.push(rect(z-.15,z+.15,...MID)));             // ovens 1–3, stowage A, tall stowage B
+  const plate=new THREE.Shape(outline().map(V2));plate.holes=holes;
+  slab(plate,X0,.02,face);                                                 // face plate 15.30–15.32
+  const ring=new THREE.Shape(outline().map(V2));ring.holes=[new THREE.Path(outline(.02).map(V2))];
+  slab(ring,X0+.02,XB-.02-(X0+.02),face);                                  // perimeter shell 15.32–15.86
+  slab(new THREE.Shape(outline().map(V2)),XB-.02,.02,face);                // back plate 15.86–15.88
+  box(.88,.004,2.28,M.steel,15.46,FL+1.127,0,P);                           // stainless worktop skin
+  // Lined compartments behind the five work-deck openings.
+  const xi=(X0+.02+AFT_CAV)/2,dep=AFT_CAV-(X0+.02),h=MID[1]-MID[0],yc=FL+(MID[0]+MID[1])/2;
+  AFT_SLOT_Z.forEach((z,k)=>{const m=k<3?M.steelDark:liner;
+    box(.01,h,.30,m,AFT_CAV+.005,yc,z,P);box(dep,.01,.30,m,xi,FL+MID[0]+.005,z,P);box(dep,.01,.30,m,xi,FL+MID[1]-.005,z,P);
+    for(const s of [-1,1])box(dep,h-.02,.004,m,xi,yc,z+s*.148,P);
+    if(k<3){for(const y of [1.25,1.36,1.45])for(const s of [-1,1])box(dep-.06,.008,.01,M.steel,xi+.02,FL+y,z+s*.139,P);
+      const fan=cylinder(.075,.075,.006,M.steel,AFT_CAV-.003,yc,z,P,24);fan.rotation.z=PI/2}});
+  // Beverage-maker recess: liner, two brewers with warmer plates and jugs.
+  {const zc=-.80,w=.58,xr=15.70,d=xr-(X0+.02),xm=(X0+.02+xr)/2;
+   box(.01,h,w,liner,xr+.005,yc,zc,P);box(d,.01,w,liner,xm,FL+MID[1]-.005,zc,P);for(const s of [-1,1])box(d,h-.01,.01,liner,xm,yc-.005,zc+s*(w/2-.005),P);
+   for(const bz of [-.945,-.655]){
+     box(.30,.17,.24,M.plastic,15.55,FL+1.435,bz,P);box(.004,.14,.21,M.steel,15.398,FL+1.44,bz,P);
+     box(.003,.024,.07,M.display,15.3945,FL+1.485,bz-.045,P).material=std({color:'#06140d',emissive:'#36ff9a',emissiveIntensity:.5,roughness:.3});
+     for(const [dz,m] of [[.035,M.green],[.07,M.red]]){const bt=cylinder(.009,.009,.008,m,15.393,FL+1.485,bz+dz,P,14);bt.rotation.z=PI/2}
+     cylinder(.05,.035,.04,M.steelDark,15.50,FL+1.33,bz,P,18);
+     cylinder(.065,.065,.008,M.plastic,15.50,FL+1.133,bz,P,20);
+     cylinder(.055,.06,.13,M.steel,15.50,FL+1.202,bz,P,20);cylinder(.045,.055,.025,M.plastic,15.50,FL+1.2795,bz,P,18);
+     box(.014,.09,.016,M.plastic,15.425,FL+1.205,bz,P);for(const y of [1.165,1.245])box(.022,.012,.012,M.plastic,15.442,FL+y,bz,P)}}
+  // Work-deck doors (render-only hinges on their left edge; they swing out toward the aisle).
+  const NAMES=['OVEN 1','OVEN 2','OVEN 3','STOWAGE A','STOWAGE B'],dh=.402,dw=.306;
+  AFT_SLOT_Z.forEach((z,k)=>{
+    const hinge=new THREE.Group();hinge.position.set(X0-.009,yc,z-dw/2);P.add(hinge);
+    rbox(.018,dh,dw,.004,door,0,0,dw/2,hinge);box(.004,dh-.06,dw-.06,inset,-.011,0,dw/2,hinge);
+    for(const q of [.2,.8]){rbox(.016,.05,.022,.004,M.red,-.017,dh/2-.045,dw*q,hinge);box(.017,.012,.024,M.yellow,-.018,dh/2-.064,dw*q,hinge)}
+    for(const y of [-.13,.13])cylinder(.006,.006,.05,M.alu,.0,y,0,hinge,10);
+    label(NAMES[k],.15,.026,-.0135,.095,dw/2,-PI/2,hinge,k<3?'#3d4a52':'#dfe5e7',k<3?'#ffd28a':'#2b4352');
+    aftDoors.push({hinge,k,a:0});
+  });
+  // Upper row: galley control panel, four stowage doors, small corner door (fixed raised panels).
+  const raised=(zc,w,v0,v1,name)=>{const vc=(v0+v1)/2,hh=v1-v0;
+    rbox(.015,hh,w,.004,door,X0-.0075,FL+vc,zc,P);box(.004,hh-.06,w-.06,inset,X0-.017,FL+vc,zc,P);
+    for(const q of [-.3,.3]){rbox(.016,.05,.022,.004,M.red,X0-.023,FL+v0+.045,zc+q*w,P);box(.017,.012,.024,M.yellow,X0-.024,FL+v0+.064,zc+q*w,P)}
+    label(name,Math.min(.15,w-.1),.024,X0-.0195,FL+v1-.06,zc,-PI/2,P,'#dfe5e7','#2b4352')};
+  [-.445,-.095,.255,.605].forEach((zc,k)=>raised(zc,.336,...TOP,'STOWAGE '+(k+1)));
+  raised(.93,.26,1.59,1.84,'STOWAGE 5');
+  {const zc=-.86;rbox(.015,.25,.40,.004,panelM,X0-.0075,FL+1.715,zc,P);
+   box(.004,.12,.32,M.plastic,X0-.017,FL+1.675,zc,P);
+   for(let r=0;r<3;r++)for(let c=0;c<7;c++){const t=cylinder(.006,.006,.018,c%3?M.steel:M.alu,X0-.028,FL+1.635+r*.04,zc-.135+c*.045,P,8);t.rotation.z=PI/2;t.castShadow=false}
+   rbox(.012,.03,.03,.004,M.red,X0-.0215,FL+1.79,zc+.15,P);
+   label('GALLEY POWER',.17,.022,X0-.0155,FL+1.79,zc-.06,-PI/2,P,'#3d4a52','#e6edf0')}
+  // ================= STEP 4 · G5 construction detail (render layer) =================
+  {const aoq=FG.userData.aoq;
+   AFT_SLOT_Z.forEach((z,k)=>{
+     // Black gasket land just inside each opening; occlusion deepening toward the cavity back.
+     for(const s of [-1,1]){box(.012,h,.005,M.gasket,X0+.010,yc,z+s*.1475,P).castShadow=false;box(.012,.005,.30,M.gasket,X0+.010,FL+(s<0?MID[0]+.0025:MID[1]-.0025),z,P).castShadow=false}
+     for(const s of [-1,1]){aoq(h-.02,dep*.85,P,[AFT_CAV-.001,yc,z+s*.1452],[0,1,0],[-1,0,0],.85);aoq(.29,dep*.85,P,[AFT_CAV-.001,yc+s*(h/2-.0108),z],[0,0,1],[-1,0,0],.85)}
+     if(k<3){const l=mesh(sphGeo(.0055,10,8),ledGreen,X0-.003,FL+1.5625,z+.118,P);l.castShadow=false;box(.003,.012,.05,M.plastic,X0-.0012,FL+1.5625,z+.085,P)}});
+   // Beverage-maker recess: occlusion, drain grille, hot-water tap; per brewer a chrome spout, status lights, jug lid, pour lip and sight glass.
+   {const zc=-.80,xr=15.70;
+    aoq(.56,.22,P,[xr-.001,FL+1.131,zc],[0,0,1],[-1,0,0],.8);aoq(.56,.2,P,[xr-.001,FL+MID[1]-.0108,zc],[0,0,1],[-1,0,0],.8);
+    for(const s of [-1,1])aoq(h-.02,.24,P,[xr-.001,yc,zc+s*.2795],[0,1,0],[-1,0,0],.8);
+    box(.16,.004,.20,M.steelDark,15.43,FL+1.1312,zc,P);for(let q=0;q<7;q++)box(.13,.0012,.012,M.gasket,15.43,FL+1.1338,zc-.081+q*.027,P).castShadow=false;
+    cylinder(.011,.011,.07,M.chrome,15.62,FL+1.40,zc,P,12);{const sp=cylinder(.007,.007,.07,M.chrome,15.585,FL+1.365,zc,P,10);sp.rotation.z=PI/2}box(.012,.04,.008,M.red,15.62,FL+1.455,zc,P);
+    for(const bz of [-.945,-.655]){
+      cylinder(.0075,.006,.03,M.chrome,15.50,FL+1.296,bz,P,10);
+      for(const [dz,m] of [[-.085,ledGreen],[-.07,ledAmber]]){const l=mesh(sphGeo(.004,8,6),m,15.3935,FL+1.452,bz+dz,P);l.castShadow=false}
+      box(.26,.012,.012,M.chrome,15.40,FL+1.352,bz,P).rotation.y=PI/2;
+      cylinder(.068,.068,.003,M.steel,15.50,FL+1.1305,bz,P,24);
+      mesh(sphGeo(.012,12,8),M.plastic,15.50,FL+1.296,bz,P).scale.set(1,.6,1);
+      box(.022,.012,.022,M.plastic,15.452,FL+1.277,bz,P);
+      box(.003,.07,.010,M.glassDark,15.4425,FL+1.2,bz+.032,P).castShadow=false}}
+   // Work deck: occlusion where the monument face meets the deck; galley power panel status lights.
+   aoq(2.2,.14,P,[X0-.0005,FL+1.1296,0],[0,0,1],[-1,0,0],.55);
+   {const zc=-.86;[[ledGreen,-.02],[ledGreen,.02],[ledAmber,.06]].forEach(([m,dz])=>{const l=mesh(sphGeo(.005,8,6),m,X0-.0235,FL+1.79,zc+dz,P);l.castShadow=false})}
+   // Door hardware (children of each hinge, so it swings with the door): satin hinge leaves and a recessed finger pull.
+   // Nothing is added at the free edge or proud of the existing latches, so the swing clearance of step 3 is unchanged.
+   for(const d of aftDoors){for(const y of [-.13,.13])box(.002,.036,.016,M.alu,-.0101,y,.011,d.hinge);
+     box(.0016,.06,.014,M.plastic,-.0099,-.03,dw-.024,d.hinge);d.hinge.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(d.hinge)}
+  }
+  label('GALLEY 5 · AFT',.34,.03,X0-.0015,FL+1.9925,.08,-PI/2,P,'#1d3a4c','#d7f2ff');
+}
+// Render layer only: a work-deck door opens while its supply is carried in, and closes once it is stowed.
+const _aftV=new THREE.Vector3();
+function aftDoorsVisual(dt){
+  for(const d of aftDoors){const it=rearStock[d.k];let tgt=0;
+    if(it&&Rear.phase===6&&Rear.supplies===d.k){it.view.getWorldPosition(_aftV);aircraft.worldToLocal(_aftV);
+      const dx=_aftV.x-AFT_ITEM_X,dz=_aftV.z-AFT_SLOT_Z[d.k];if(Math.hypot(dx,dz)<1.4)tgt=1}
+    d.a+=(tgt-d.a)*Math.min(1,dt*6);if(Math.abs(tgt-d.a)<1e-3)d.a=tgt;
+    d.hinge.rotation.y=-1.75*d.a*d.a*(3-2*d.a)}
+}
+// ---------- STEP 4 · per-frame view effects (read simulation-derived view state only; never write it) ----------
+// Exposure adapts like a camera: lower inside the cabin or in a close interior cutaway than out on the sunlit apron.
+// Daylight spilling through an open starboard service door lifts that galley's existing light (no extra light sources,
+// so the shader light count is unchanged); it follows the rendered door leaf.
+for(const [x,z,w,d] of [[-17.2,0,1.15,.95],[-.3,-3.795,1.5,1.75],[-.3,3.795,1.5,1.75]])contactShadow(w,d,scene,x,.0048,z,.95);   // aircraft tyres
+let _pfT=0,_pfE=1,_pfG=null;
+function photoFrame(){
+  const now=performance.now()/1000,dt=Math.min(1,Math.max(0,now-_pfT));_pfT=now;
+  const inside=CAM.mode==='explore'||insideFuselage(camera.position),tgt=inside?.7:cutActive?.82:1;
+  _pfE=dt>.4?tgt:_pfE+(tgt-_pfE)*Math.min(1,dt*5);renderer.toneMappingExposure=_pfE;
+  if(!_pfG)_pfG=galleyLights.map(l=>l.intensity);
+  for(let i=0;i<2;i++){const open=clamp(-doors[i][0].position.z/.42,0,1),l=galleyLights[1-i];if(l)l.intensity=_pfG[1-i]*(1+.5*open*open)}
 }
 const slideLamp=(()=>{const g=doors[0][0];const lamp=mesh(sphGeo(.016,10,8),ledRed,DX-.25,FL+1.27,-1.71,g);lamp.castShadow=false;return lamp})();
 // Hand targets on door 1R (they travel with the door): arming lever and control handle.
@@ -1317,9 +1723,11 @@ const kitchen=new THREE.Group();scene.add(kitchen);
 // =============================================================================
 // HIGH-LIFT CATERING TRUCK (body-local: x left/right, z forward to the aircraft).
 // =============================================================================
-const tShell=std({color:'#edf2f3',metalness:.16,roughness:.34,roughnessMap:wearRough}),tPaint=new THREE.MeshPhysicalMaterial({color:'#eef3f4',metalness:.12,roughness:.32,clearcoat:.5,clearcoatRoughness:.25}),tAccent=std({color:'#286c73',metalness:.3,roughness:.4}),tPad=mat('#303d42',.25,.75);
+const tShell=std({color:'#e6ebec',metalness:.1,roughness:.4,roughnessMap:wearRough,normalMap:PXD.grainN,normalScale:new THREE.Vector2(.12,.12)}),tPaint=new THREE.MeshPhysicalMaterial({color:'#e9eeef',metalness:0,roughness:.36,clearcoat:.7,clearcoatRoughness:.14}),tAccent=std({color:'#286c73',metalness:.3,roughness:.4}),tPad=mat('#303d42',.25,.75);
 const contactM=new THREE.MeshBasicMaterial({color:'#83e5bd',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
-const cabGlass=new THREE.MeshPhysicalMaterial({color:'#2a4656',metalness:.3,roughness:.05,clearcoat:1,transparent:true,opacity:.3,depthWrite:false});
+const cabGlass=Object.assign(new THREE.MeshPhysicalMaterial({color:'#1d3340',metalness:.35,roughness:.03,clearcoat:1,clearcoatRoughness:.03,transparent:true,opacity:.46,depthWrite:false}),{envMapIntensity:1.7});
+const deckLaneM=new THREE.MeshStandardMaterial({color:'#eef2f4',metalness:1,roughness:.22,transparent:true,opacity:.16,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+const conspM=std({roughness:.32,metalness:.35,map:PX.tex(PX.cv(128,16,(g,w,h)=>{for(let k=0;k<4;k++){g.fillStyle=k%2?'#f1f3f2':'#c42a22';g.fillRect(k*32,0,32,h)}}),{srgb:true,rep:[11,1]})});
 const TRK={deck:.16,pivot:1.03,arm:4.80,bridgeStart:2.20,frameZ:-1.88,liftMax:.34,liftAcc:.20};
 function linkBetween(o,a,b){const d=b.clone().sub(a);o.position.copy(a).add(b).multiplyScalar(.5);o.scale.y=Math.max(.0001,d.length());o.quaternion.setFromUnitVectors(UP,d.normalize())}
 const unitLink=(r,m,p)=>cylinder(r,r,1,m,0,0,0,p,14);
@@ -1397,6 +1805,16 @@ class Truck{
       const ring=mesh(new THREE.RingGeometry(.18,.255,24),contactM,0,.031,0,foot);ring.rotation.x=-PI/2;ring.visible=false;ring.castShadow=false;
       this.feet.push({foot,arm,sleeve,rod,pad,ring,side,z,contact:false});
     }
+    // ---- STEP 4 detail (render layer): polished scissor pins and hydraulic rods, rod glands, wipers, glazing seals, mirror glass,
+    // conspicuity tape, and a soft contact shadow that appears under each stabilizer pad when it is planted.
+    for(const p of this.pivots)for(const y of [-.086,.086])cylinder(.05,.05,.014,M.chrome,0,y,0,p,14);
+    for(const c of this.cyls){c.rod.material=M.chrome;cylinder(.078,.078,.05,M.steelDark,0,.47,0,c.outer,14)}
+    for(const f of this.feet){f.rod.material=M.chrome;const cs=new THREE.Mesh(cachedGeo('padShadow',()=>new THREE.PlaneGeometry(.95,.95)),contactMat);cs.position.z=-.026;cs.renderOrder=1;cs.castShadow=cs.receiveShadow=false;f.ring.add(cs)}
+    for(const y of [1.695,2.215])box(2.08,.022,.012,M.seal,0,y,3.514,g);for(const x of [-1.035,1.035])box(.022,.52,.012,M.seal,x,1.955,3.514,g);
+    for(const x of [-.5,.5]){beam([x,1.71,3.522],[x+.42,2.02,3.522],.007,M.plastic,g);const bl=box(.5,.014,.01,M.seal,x+.3,1.93,3.519,g);bl.rotation.z=1.02}
+    for(const x of [-1.105,1.105]){for(const y of [1.70,2.21])box(.02,.02,1.2,M.seal,x*1.022,y,2.88,g);box(.03,.26,.004,M.chrome,x*1.13,2.08,3.187,g)}
+    for(const x of [-1.225,1.225])box(.066,.05,5.5,conspM,x,.30,-.60,b);
+    for(const x of [LANE_F,LANE_R]){const o=new THREE.Mesh(cachedGeo('deckLane',()=>new THREE.PlaneGeometry(.42,5.3)),deckLaneM);o.rotation.x=-PI/2;o.position.set(x,.0015,-.6);o.castShadow=false;o.receiveShadow=true;o.userData.keep=true;b.add(o)}
     this.beaconMat=std({color:'#ffb347',emissive:'#ff9a1f',emissiveIntensity:0,roughness:.35});cylinder(.07,.085,.11,this.beaconMat,.78,2.385,2.88,g,14);box(.2,.02,.2,dark,.78,2.335,2.88,g);
     for(const w of [-1.4,1.4])for(const z of [-2.5,-1.4,2.75])contactShadow(.7,1.1,g,w*.75,.012,z);
     contactShadow(3.0,7.6,g,0,.011,-.2,.55);
@@ -1482,7 +1900,7 @@ class Truck{
 // TROLLEYS (ATLAS-style). Local X = long axis. Handle bars on both ends carry the
 // grip anchors used by the hand IK; top side rails give side-handling contacts.
 // =============================================================================
-const cartBodyM=std({color:'#e5e9eb',map:brushedMap,metalness:.72,roughness:.36,roughnessMap:brushedRough});
+const cartBodyM=Object.assign(new THREE.MeshPhysicalMaterial({color:'#dfe3e6',map:brushedMap,metalness:.9,roughness:.4,roughnessMap:brushedRough,anisotropy:.5}),{envMapIntensity:.6});cartBodyM.userData.pxAniso=.5;
 const usedFaceM=std({color:'#7b8990',metalness:.5,roughness:.5,roughnessMap:wearRough});
 const HANDLE_Y=.94,HANDLE_OUT=.035,SIDE_Y=.975;
 function makeCart(def,used){
@@ -1520,6 +1938,8 @@ function makeCart(def,used){
   const pedals=[];for(const e of [-1,1])for(const kind of ['brake','release']){const p=new THREE.Group();p.position.set(e*(L/2+.006),.1,kind==='brake'?-.07:.07);g.add(p);
     rbox(.05,.012,.04,.004,kind==='brake'?M.red:M.green,e*.025,0,0,p);const pt=new THREE.Object3D();pt.position.set(e*.04,.01,0);p.add(pt);pedals.push({p,e,kind,tip:pt})}
   contactShadow(L+.16,W+.16,g,0,.004,0,.9);
+  {const q=[],uv=[],ix=[];let n=0;for(const sx of [-1,1])for(const sz of [-1,1]){const cx=sx*(L/2-.085),cz=sz*.105,h=.06;q.push(cx-h,.0052,cz-h,cx+h,.0052,cz-h,cx+h,.0052,cz+h,cx-h,.0052,cz+h);uv.push(0,0,1,0,1,1,0,1);ix.push(n,n+2,n+1,n,n+3,n+2);n+=4}
+   const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(q,3));cg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));cg.setIndex(ix);const cs=new THREE.Mesh(cg,contactMat);cs.renderOrder=1;cs.userData.keep=true;cs.castShadow=cs.receiveShadow=false;g.add(cs)}
   g.traverse(o=>{if(o.isMesh)o.castShadow=false});mergeStatic(g);mergeStatic(door);
   // Simulation side: body pose, hinged door, grip anchors and brake pedals are SimNodes; seal, trays and casters are view only.
   const body=View.twin(g,{present:true}),sAnch={end:{},side:{}};
@@ -1801,7 +2221,7 @@ function hairGeo(style){return cachedGeo('smooth-hair-'+style,()=>{
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);smooth(g);return g;
 })}
 const hairTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,256,128);
-  for(let i=0;i<900;i++){const x=Math.random()*256,v=110+Math.random()*60;g.strokeStyle=`rgba(${v},${v},${v},.55)`;g.lineWidth=.6+Math.random()*1.2;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+Math.random()*6-3,40,x+Math.random()*8-4,80,x+Math.random()*10-5,128);g.stroke()}
+  for(let i=0;i<900;i++){const x=rndC()*256,v=110+rndC()*60;g.strokeStyle=`rgba(${v},${v},${v},.55)`;g.lineWidth=.6+rndC()*1.2;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+rndC()*6-3,40,x+rndC()*8-4,80,x+rndC()*10-5,128);g.stroke()}
   const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;TEXTURES.push(t);return t})();
 function buildHead(o,head,skinM){
   const sk=o.skin,lidM=std({color:tone(sk,.98),roughness:.65}),shadeM=std({color:tone(sk,.78,'#774436',.1),roughness:.8}),
@@ -1908,8 +2328,9 @@ function buildHead(o,head,skinM){
 }
 function makeFigure(o){
   const root=new THREE.Group();scene.add(root);const P={};
-  const skinM=std({color:o.skin,roughness:.67}),suit=std({color:o.suit,roughness:.84,map:clothMap}),pant=std({color:o.pants||o.suit,roughness:.86,map:clothMap}),
-    shoe=std({color:'#121416',roughness:.42,metalness:.05}),glove=o.gloves?std({color:o.gloves,roughness:.8}):skinM,darkM=std({color:'#141618',roughness:.6});
+  const cloth=(c,r=.86)=>Object.assign(new THREE.MeshPhysicalMaterial({color:c,roughness:r,map:clothMap,normalMap:PXD.clothN,normalScale:new THREE.Vector2(.45,.45),sheen:.3,sheenRoughness:.6,sheenColor:new THREE.Color(tone(c,1.25,'#ffffff',.08))}),{envMapIntensity:.3,userData:{pxSheen:.3}});
+  const skinM=Object.assign(new THREE.MeshPhysicalMaterial({color:o.skin,roughness:.56,sheen:.35,sheenRoughness:.5,sheenColor:new THREE.Color(tone(o.skin,1.1,'#ff9c84',.45))}),{envMapIntensity:.35,userData:{pxSheen:.35}}),suit=cloth(o.suit,.84),pant=cloth(o.pants||o.suit,.86),
+    shoe=Object.assign(new THREE.MeshPhysicalMaterial({color:'#0f1113',roughness:o.vest?.62:.3,clearcoat:o.vest?0:.5,clearcoatRoughness:.25,normalMap:PXD.leatherN,normalScale:new THREE.Vector2(.25,.25)}),{envMapIntensity:.5}),glove=o.gloves?std({color:o.gloves,roughness:.78,normalMap:PXD.leatherN,normalScale:new THREE.Vector2(.3,.3)}):skinM,darkM=std({color:'#141618',roughness:.6});
   const hips=new THREE.Group();hips.position.y=FIG.hip;root.add(hips);P.hips=hips;
   rbox(.3,.17,.19,.07,pant,0,-.01,0,hips);if(o.hem)rbox(.312,.08,.204,.035,suit,0,.04,0,hips);
   for(const s of [1,-1]){const S=s>0?'L':'R';
@@ -1920,7 +2341,7 @@ function makeFigure(o){
   const sp=new THREE.Group();sp.position.y=.02;hips.add(sp);P.spine=sp;
   rbox(.29,.25,.18,.07,suit,0,.13,0,sp);rbox(.36,.29,.21,.09,suit,0,.37,0,sp);rbox(.3,.035,.192,.012,darkM,0,.0,0,sp);
   for(const s of [-1,1]){const d=mesh(sphGeo(.052,16,12),suit,s*.174,.466,-.01,sp);d.scale.set(1,.9,1.05)}
-  if(o.vest){const vm=std({color:o.vest,roughness:.62}),rf=std({color:'#eef3f5',metalness:.6,roughness:.25});rbox(.374,.31,.224,.09,vm,0,.355,0,sp);
+  if(o.vest){const vm=std({color:o.vest,roughness:.74,emissive:o.vest,emissiveIntensity:.14,map:clothMap,normalMap:PXD.clothN,normalScale:new THREE.Vector2(.6,.6)}),rf=std({color:'#dfe6ea',metalness:.35,roughness:.3,normalMap:PXD.grainN8,normalScale:new THREE.Vector2(.5,.5),envMapIntensity:.9});rbox(.374,.31,.224,.09,vm,0,.355,0,sp);
     for(const y of [.27,.43])rbox(.378,.03,.228,.01,rf,0,y,0,sp);for(const x of [-.075,.075])rbox(.045,.31,.228,.01,rf,x,.355,0,sp);rbox(.06,.035,.006,.003,std({color:'#f4f4f4'}),-.09,.47,.114,sp)}
   if(o.shirt){const lap=std({color:tone(o.suit,.62),roughness:.7}),seam=std({color:tone(o.suit,.45),roughness:.8}),gold=std({color:'#d9b75a',metalness:.75,roughness:.3});
     rbox(.07,.07,.012,.006,std({color:o.shirt,roughness:.55}),0,.48,.101,sp);                                  // shirt front in the jacket opening
@@ -1940,7 +2361,7 @@ function makeFigure(o){
   const head=new THREE.Group();head.position.y=.618;head.scale.setScalar(1.05);sp.add(head);P.head=head;
   buildHead(o,head,skinM);
   for(const s of [1,-1]){const S=s>0?'L':'R';
-    const slv=o.sleeve?(P._slv||(P._slv=std({color:o.sleeve,roughness:.8,map:clothMap}))):suit;
+    const slv=o.sleeve?(P._slv||(P._slv=cloth(o.sleeve,.82))):suit;
     const sh=new THREE.Group();sh.position.set(s*.185,.47,-.01);sp.add(sh);mesh(capGeo(.05,.2),slv,0,-.145,0,sh);
     const el=new THREE.Group();el.position.y=-FIG.upper;sh.add(el);mesh(sphGeo(.045,14,10),slv,0,0,0,el);mesh(capGeo(.042,.17),slv,0,-.1225,0,el);
     const wr=new THREE.Group();wr.position.y=-.245;el.add(wr);rbox(.078,.09,.03,.013,glove,0,-.045,0,wr);
@@ -2769,18 +3190,11 @@ const rearLocks=REAR_BAY_Z.map((z,i)=>{
   const g=new THREE.Group();g.position.set(15.024,FL+1.052,z+.11);rearGalleyDynamic.add(g);
   rbox(.045,.016,.018,.004,M.steel,0,0,0,g);
   const arm=new THREE.Group();g.add(arm);
-  rbox(.014,.13,.015,.003,M.red,-.01,-.058,0,arm);
+  rbox(.014,.13,.015,.003,M.leverRed,-.01,-.058,0,arm);
   rbox(.03,.025,.02,.004,M.yellow,-.008,-.117,0,arm);
   const light=mesh(sphGeo(.010,12,8),ledGreen,15.00,FL+1.075,z+.10,rearGalleyDynamic);light.castShadow=false;
   return{arm:View.twin(arm),light,locked:true,z};
 });
-// Extra representative rear-galley equipment detailing (stainless oven faces and safety labels).
-for(let k=0;k<3;k++){
-  const z=-.80+k*.39;
-  rbox(.025,.30,.315,.008,M.steelDark,15.28,FL+1.44,z,rearGalleyDynamic);
-  rbox(.027,.045,.22,.006,M.plastic,15.265,FL+1.57,z,rearGalleyDynamic);
-  rbox(.028,.02,.17,.005,M.steel,15.26,FL+1.32,z,rearGalleyDynamic);
-}
 const rearStock=[
   {kind:'oven',label:'HOT MEALS',name:'rear oven rack 1',comp:0,meals:12,color:'#e5ac47'},
   {kind:'oven',label:'HOT MEALS',name:'rear oven rack 2',comp:1,meals:12,color:'#e5ac47'},
@@ -2796,7 +3210,8 @@ function setRearDoor(k){Rear.door=k;rearDoorLeaf.position.set(Math.max(0,k*3-1)/
 function makePassengerBridge(){
  const g=new THREE.Group();scene.add(g);g.name='D1L · Passenger boarding bridge';
  const silver=std({color:'#c5d3d9',metalness:.61,roughness:.36}),darkSteel=std({color:'#647781',metalness:.75,roughness:.44});
- const panes=std({color:'#8db6ce',metalness:.12,roughness:.18,transparent:true,opacity:.20,depthWrite:false,side:THREE.DoubleSide});
+ const panes=Object.assign(new THREE.MeshPhysicalMaterial({color:'#4f7286',metalness:.3,roughness:.04,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}),{envMapIntensity:1.8});
+ const glaze=Object.assign(new THREE.MeshPhysicalMaterial({color:'#233845',metalness:.55,roughness:.07,clearcoat:1}),{envMapIntensity:1.5});
  const darkFloor=std({color:'#515c67',metalness:.08,roughness:.89,map:nonslipMap});
  const rib=std({color:'#8799a2',metalness:.72,roughness:.40});
  const canopy=new THREE.Group();canopy.position.set(DOORX[0],0,2.02);g.add(canopy);
@@ -2839,9 +3254,41 @@ function makePassengerBridge(){
  // Airside column at tunnel origin, kept clear of the passenger doors and nose.
  cylinder(.20,.22,2.95,darkSteel,-19.28,1.50,14.1,g,20);
  label('PASSENGER BOARDING BRIDGE  ·  D1L',3.8,.24,0,FL+2.30,10.0,0,tunnel,'#d7e1e4','#284e5c');
+ // ---- STEP 4: bellows membrane behind the hood ribs, glazing transoms, an interior handrail and ceiling light line seen
+ // through the glass, and the fixed rotunda the tunnel hangs from. Silver and glazed throughout — unlike the yellow-railed catering platforms.
+ {const bell=std({color:'#1b1e21',metalness:0,roughness:.92,side:THREE.DoubleSide});
+  for(const s of [-1,1]){const m=box(.012,2.44,.66,bell,s*1.245,FL+1.20,.31,canopy);m.rotation.y=s*.265}
+  const top=box(2.5,.012,.66,bell,0,FL+2.372,.31,canopy);top.rotation.x=-.0;
+  for(const x of [-1.16,1.16]){box(.045,.05,LEN,rib,x,FL+1.72,LEN/2,tunnel);const hr=cylinder(.018,.018,LEN-.6,M.chrome,x*.93,FL+.95,LEN/2,tunnel,10);hr.rotation.x=PI/2;
+    box(.012,.60,LEN-.2,std({color:'#59656e',roughness:.8}),x*.965,FL+.36,LEN/2,tunnel)}
+  box(.16,.02,LEN-.8,ledSpot,0,FL+2.375,LEN/2,tunnel);
+  // Rotunda at the terminal end (tunnel axis extended), on its own column; a fixed link runs on to the terminal.
+  const ax=-Math.sin(.175),az=Math.cos(.175),rx=DOORX[0]+ax*(LEN+2.1),rz=2.86+az*(LEN+2.1);
+  cylinder(2.3,2.3,2.95,silver,rx,FL+1.24,rz,g,28);cylinder(2.42,2.42,.16,darkSteel,rx,FL+2.78,rz,g,28);cylinder(2.36,2.36,.14,darkSteel,rx,FL-.27,rz,g,28);
+  cylinder(2.31,2.31,.9,glaze,rx,FL+1.55,rz,g,28);cylinder(.34,.4,FL-.3,darkSteel,rx,(FL-.3)/2,rz,g,18);
+  g.userData.rotunda=[rx,rz]}
  return g;
 }
 const passengerBridge=makePassengerBridge();
+// ---------- STEP 4 · terminal backdrop ----------
+// A plain pier building on the port side, behind the D1L boarding bridge. It stands 34 m and more from the centreline, on the
+// side away from both catering routes (which stay on the starboard side), and is a static render-only group.
+const terminal=(()=>{const g=new THREE.Group();g.name='terminal backdrop';scene.add(g);
+  const [rx,rz]=passengerBridge.userData.rotunda,Z0=37.5,L=132,XC=-6;
+  const wallT=std({color:'#c9cdcf',roughness:.8,map:concreteMap,normalMap:PXD.grainN8}),roofT=std({color:'#8f979c',metalness:.5,roughness:.5}),dkT=std({color:'#3f474d',metalness:.3,roughness:.6}),
+    glassT=Object.assign(new THREE.MeshPhysicalMaterial({color:'#233845',metalness:.55,roughness:.07,clearcoat:1,clearcoatRoughness:.05}),{envMapIntensity:1.5});
+  box(L,3.4,15,wallT,XC,1.7,Z0+7.5,g);box(L-1.2,5.6,.3,glassT,XC,6.25,Z0+.35,g);box(L,5.8,14.4,dkT,XC,6.3,Z0+7.8,g);
+  box(L+3,.7,17.5,roofT,XC,9.45,Z0+7.2,g);box(L+3,.16,.5,wallT,XC,3.42,Z0-.05,g);
+  for(let x=XC-L/2+.6;x<XC+L/2;x+=3.0)box(.14,5.6,.42,roofT,x,6.25,Z0+.3,g);
+  for(const y of [4.7,7.6])box(L-1.2,.1,.38,roofT,XC,y,Z0+.32,g);
+  for(let x=XC-L/2+6;x<XC+L/2;x+=12){box(.55,3.4,.5,dkT,x,1.7,Z0-.1,g);box(3.4,2.7,.12,dkT,x+5,1.35,Z0-.02,g)}
+  // Fixed link from the rotunda to the building.
+  const len=Z0-(rz+2.1);box(3.0,2.9,len,roofT,rx,FL+1.24,rz+2.1+len/2,g);for(const s of [-1,1])box(.06,1.3,len-.6,glassT,rx+s*1.51,FL+1.5,rz+2.1+len/2,g);
+  for(let z=rz+5;z<Z0-2;z+=6)cylinder(.22,.26,FL-.25,dkT,rx,(FL-.25)/2,z,g,14);
+  label('GATE A21',5.2,1.0,rx,10.6,Z0-.2,PI,g,'#16303f','#f2f6f8');box(5.6,1.3,.25,dkT,rx,10.6,Z0+.0,g);
+  // Apron service road line and stand number along the building.
+  for(const o of g.children)if(o.isMesh){o.castShadow=false}
+  batch(g);return g})();
 const passengerDoor=allDoors.find(d=>d.i===0&&d.s>0).g;
 // At parked aircraft: door 1L opened and bridged; starboard-side catering access remains independent.
 passengerDoor.position.set(-.87,0,.38);
@@ -2926,8 +3373,8 @@ function* rearSequence(){
    yield* walk(RL,T.local(.2,1.95));
    doing(RC,'Storing '+it.def.name+' in the aft galley');
    yield* walk(RC,V(14.65,FL,-1.15));yield* pickItem(RC,it);
-   yield* walk(RC,V(14.76,FL,clamp(-.92+i*.37,-1.05,.65)));
-   yield* putItem(RC,it,rearGalleyS,V(15.34,FL+1.40,-.80+i*.36),PI/2);
+   yield* walk(RC,V(14.80,FL,clamp(AFT_SLOT_Z[i],-.95,.85)));
+   yield* putItem(RC,it,rearGalleyS,V(AFT_ITEM_X,FL+AFT_ITEM_Y,AFT_SLOT_Z[i]),0);
    Rear.supplies++;Rear.meals+=it.def.meals||0;
  }
  rearPhase(7,'Final verification of rear galley restraints and supplies');
@@ -3105,6 +3552,7 @@ const focusRing=(()=>{const g=new THREE.Group();scene.add(g);const m=new THREE.M
   g.renderOrder=4;g.visible=false;return{g,m}})();
 let cleanView=false;
 function updateFx(){
+  photoFrame();
   const t=performance.now()/1000,act=Sim.running&&!Sim.complete?Sim.focus.crew:null;
   const camIn=insideFuselage(camera.position);
   for(const c of crew){const a=c===act;c.ring.visible=!c.seated&&!cleanView&&CAM.mode!=='explore';c.tag.visible=!cleanView&&!(insideFuselage(c.viewWorld(_v3))&&!cutActive&&!MCUT.applied&&!camIn);c.ringM.opacity=a?.55+.3*Math.sin(t*5):.22;c.ring.scale.setScalar(a?1.1+.05*Math.sin(t*5):1);c.tag.scale.set(a?.12:.1,a?.03:.025,1);c.tag.material.opacity=a||!act?1:.78}
@@ -3130,12 +3578,16 @@ function deriveAppearance(){
 const QUALITY={standard:{label:'Standard',dpr:1.25,shadow:IS_MOBILE?1024:2048,aniso:4},high:{label:'High',dpr:2,shadow:IS_MOBILE?2048:4096,aniso:8},ultra:{label:'Ultra',dpr:2.6,shadow:4096,aniso:16}};
 let quality=IS_MOBILE?'standard':'high';
 sun.target.position.set(-12,0,-14);scene.add(sun.target);sun.position.set(-40,55,-48);Object.assign(sun.shadow.camera,{left:-44,right:44,top:44,bottom:-44,near:1,far:200});sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.bias=-.0002;sun.shadow.normalBias=.025;
-renderer.toneMappingExposure=1.0;hemi.intensity=1.05;
+sun.shadow.bias=-.0003;sun.shadow.normalBias=.07;
+renderer.toneMappingExposure=1.0;hemi.intensity=.62;sun.intensity=3.1;sun.color.set('#fff0d8');
 function applyQuality(q){
   quality=q;const Q=QUALITY[q];renderer.setPixelRatio(Math.min(devicePixelRatio,Q.dpr));renderer.setSize(innerWidth,innerHeight);
   sun.shadow.mapSize.set(Q.shadow,Q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
-  const a=Math.min(Q.aniso,renderer.capabilities.getMaxAnisotropy());for(const t of TEXTURES){t.anisotropy=a;t.needsUpdate=true}
+  const a=Math.min(Q.aniso,renderer.capabilities.getMaxAnisotropy());for(const t of TEXTURES.concat(PXT)){t.anisotropy=a;t.needsUpdate=true}
+  {const lite=q==='standard',seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(seen.has(m))continue;seen.add(m);const u=m.userData;
+    if(u.pxAniso!==undefined){const v=lite?0:u.pxAniso;if(m.anisotropy!==v){m.anisotropy=v;m.needsUpdate=true}}
+    if(u.pxSheen!==undefined){const v=lite?0:u.pxSheen;if(m.sheen!==v){m.sheen=v;m.needsUpdate=true}}}
+    if(o.name==='marking wear')o.count=lite?Math.ceil(o.instanceMatrix.count/2):o.instanceMatrix.count})}
   needShadow=true;try{localStorage.setItem('a321cat.quality',q)}catch(e){}uiDirty=true;
 }
 
@@ -3272,7 +3724,7 @@ function updateUI(){
 let lastT=performance.now(),acc=0,uiT=0,shadowT=0,visualDirty=true,viewT=0,MODE_UI_READY=false;
 function simStep(){Sim.step++;Sim.t=Sim.step*H;tickProcs(H);truck.step(H);rearTruck.step(H);for(const c of crew)crewLogic(c,H)}
 // Render pass: sync the view from simulation state (interpolated by a), then the view-only animation layers.
-function visualStep(dt,a=1){View.sync(a);truck.updateVisuals(a);rearTruck.updateVisuals(a);deriveAppearance();cartsVisual(dt);for(const c of crew)crewVisual(c,dt);visualDirty=false}
+function visualStep(dt,a=1){View.sync(a);truck.updateVisuals(a);rearTruck.updateVisuals(a);deriveAppearance();aftDoorsVisual(dt);cartsVisual(dt);for(const c of crew)crewVisual(c,dt);visualDirty=false}
 function startProcesses(){if(SCENARIO!=='rear')spawn(director());if(SCENARIO!=='front')spawn(rearSequence())}
 function startSim(){Sim.running=true;Sim.paused=false;Sim.doneDismissed=false;startProcesses()}
 function togglePlay(){if(SCENARIO==='explore'){openModePop($id(CAM.mode==='explore'?'xMission':'missionBtn'));return}if(Sim.complete){restart();return}if(!Sim.running)startSim();else Sim.paused=!Sim.paused;reveal();uiDirty=true;updateUI()}
@@ -3356,8 +3808,33 @@ function containInteriors(){
   });return{meshes:changed,vertices};
 }
 const CONTAINMENT=containInteriors();
+// STEP 4: fixed interior furnishings reflect the cabin, not the sky. Simulated entities that travel between the apron and
+// the cabin (trolleys, supplies, crew) keep the outdoor cube, like the scope rule of the manual section plane.
+const interiorRoots=[lowerInt,upperInt,FG,cutHideG,cutClipG,galleyCutG];
+{if(CABIN_ENV){const envRoots=aircraft.children.filter(c=>c.isGroup&&![shellGroup,tailGroup,extFitG,doorLeafG].includes(c)),inside=new Set(envRoots),outer=new Set(),variant=new Map(),dyn=new Set();
+  for(const L of View.links)if(L.present){const v=View.viewOf(L.s);if(v)dyn.add(v)}
+  const mats=(o,f)=>{if(o.isMesh)for(const m of [].concat(o.material))f(m)};
+  (function walk(o){if(inside.has(o))return;mats(o,m=>outer.add(m));for(const c of o.children)walk(c)})(scene);
+  for(const d of dyn)d.traverse(o=>mats(o,m=>outer.add(m)));
+  const conv=m=>{if(!m||!m.isMeshStandardMaterial||m.envMap)return m;
+    if(!outer.has(m)){m.envMap=CABIN_ENV;return m}
+    let v=variant.get(m);if(!v){v=m.clone();v.envMap=CABIN_ENV;variant.set(m,v)}return v};
+  const walkIn=o=>{if(dyn.has(o))return;if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);for(const c of o.children)walkIn(c)};
+  for(const root of envRoots)walkIn(root)}}
 
+
+for(const grp of [lowerInt,upperInt])mergeStatic(grp,new Set(grp.children.filter(o=>!o.userData.ao)));
 batch(lowerInt);batch(upperInt);batch(shellGroup);
+// STEP 4: static meshes that still stand alone after instancing are merged per material. Only opaque, childless,
+// single-material meshes that nothing addresses individually; everything simulated or animated lives in its own group
+// and is left untouched (trolleys, items, crew, trucks, compartment and door hinges, lock levers, status lights).
+function mergeOpaque(group,extra){const skip=new Set(extra||[]);for(const o of group.children)if(o.isMesh&&(o.children.length||Array.isArray(o.material)||o.material.transparent||o.material.isShaderMaterial||o.material.clippingPlanes&&o.material.clippingPlanes.length))skip.add(o);mergeStatic(group,skip)}
+{const only=(group,pred)=>mergeStatic(group,new Set(group.children.filter(o=>!(o.isMesh&&pred(o)))));
+ only(scene,o=>o.name==='apron wear');mergeOpaque(scene);
+ for(const grp of [lowerInt,upperInt,shellGroup,cutHideG,aircraft])mergeOpaque(grp);
+ for(const d of allDoors)mergeOpaque(d.g,[slideLamp]);
+ const bg=[];passengerBridge.traverse(o=>{if(o.isGroup)bg.push(o)});for(const o of bg)mergeOpaque(o)}
+
 try{
   const t0=performance.now();resetWorld();Sim.running=true;spawn(director());let guard=0;
   while(!Sim.complete&&guard++<90000)simStep();
@@ -3781,7 +4258,7 @@ document.querySelectorAll('[data-cutreset]').forEach(b=>b.addEventListener('clic
 updateCutUI();
 // Nonintrusive diagnostic API for comparing scenarios and verifying D4R + D1L geometry.
 window.A321XLR_V7={get scenario(){return SCENARIO},choose:chooseMission,rear:Rear,rearTruck,passengerBridge,frontTruck:truck};
-window.__turnaround.MCUT=MCUT;window.__turnaround.selectMode=selectMode;window.__turnaround.lowerInt=lowerInt;window.__turnaround.aircraft=aircraft;
+window.__turnaround.MCUT=MCUT;window.__turnaround.aftDoors=aftDoors;window.__turnaround.camera=camera;window.__turnaround.THREE=THREE;window.__turnaround.rearStock=rearStock;window.__turnaround.Rear=Rear;window.__turnaround.selectMode=selectMode;window.__turnaround.lowerInt=lowerInt;window.__turnaround.aircraft=aircraft;
 
 // Optional diagnostic markers (#markers in the URL): explore collision boxes and live hand targets. Hidden otherwise.
 if(DIAG){
